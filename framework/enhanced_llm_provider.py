@@ -141,6 +141,10 @@ def _load_provider_defaults() -> Dict[str, Any]:
             "default_model": "llama-3.3-70b-versatile",
             "base_url": "https://api.groq.com/openai/v1/chat/completions",
         },
+        "nvidia": {
+            "default_model": "mistralai/mistral-large-4-1t-a52b",
+            "base_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+        },
     }
     logger.info("Using built-in provider defaults")
     return _provider_defaults
@@ -454,6 +458,19 @@ class KiloProvider(HttpProvider):
     """Kilo Code / Kilo AI Gateway — OpenAI-compatible gateway. API key: KILO_API_KEY."""
     def __init__(self, api_key: str, model: Optional[str] = None):
         super().__init__(api_key, model, "https://api.kilo.ai/api/gateway/chat/completions", "kilo")
+
+
+class NvidiaProvider(HttpProvider):
+    """NVIDIA NIM (integrate.api.nvidia.com) — OpenAI-compatible. Key: NVIDIA_API_KEY.
+
+    Model ids are vendor-qualified slugs (mistralai/mistral-large-4-1t-a52b); the
+    slash is part of the id and must not be stripped. Reasoning is requested via
+    `reasoning_effort` at the body top level, which HttpProvider does not send;
+    this provider overrides query only to add it.
+    """
+    def __init__(self, api_key: str, model: Optional[str] = None):
+        model = model or _get_default_model("nvidia")
+        super().__init__(api_key, model, "https://integrate.api.nvidia.com/v1/chat/completions", "nvidia")
 
 
 class OpenRouterProvider(HttpProvider):
@@ -1396,6 +1413,8 @@ def get_llm_provider(provider_name: str, **kwargs) -> LLMProvider:
         return OrcaRouterProvider(api_key=api_key, **kwargs)
     elif provider_name == 'groq':
         return GroqProvider(api_key=api_key, **kwargs)
+    elif provider_name == 'nvidia':
+        return NvidiaProvider(api_key=api_key, **kwargs)
     elif provider_name in ('kilo', 'kilocode'):
         return KiloProvider(api_key=api_key, **kwargs)
     else:

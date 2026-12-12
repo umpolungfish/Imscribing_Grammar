@@ -447,28 +447,24 @@ class ImscriptionGeneratorAgent(BaseAgent):
     # Guided (step-by-step) generation — one primitive per LLM call
     # ------------------------------------------------------------------
 
-    # Assignment order is NOT canonical display order. The cross-primitive axioms
-    # in Core.lean are directed and run backward through the canonical order (Þ
-    # determines Ð; Ω determines Ħ; Ð+Þ+Ω determine Φ) — see
-    # project_dual_pairs_and_order. Asking in canonical order decides a
-    # constrained primitive before its determiner exists in "assigned so far",
-    # which is what the post-hoc Axiom-auto-correction below is patching over.
-    # Ask by dual pair, pairs ordered by dependency: pair 1 (Þ before Ð, per
-    # Axiom C), then pair 6, pair 5, pair 2, then the unconstrained pairs 3, 4.
-    # Display order (built from the resulting Imscription's named fields, not
-    # from this list's order) stays canonical.
+    # Assignment order: dimensionality (⊢) is assigned before topology (⊣).
+    # The generating space is fixed first, then connectivity is read inside
+    # that space. Remaining pairs follow the dependency order used by the
+    # cross-primitive axioms in Core.lean. Display order (built from the
+    # resulting Imscription's named fields, not from this list's order) stays
+    # canonical.
     GUIDED_PRIMITIVES: List[Dict[str, Any]] = [
+        {"short": "⊢",  "long": "dimensionality",      "question": "What is the operating space — the degree of freedom of constraint propagation?",
+         "options": [("𐑛","Point-like — local, operates on a single unit"),
+                     ("𐑨","Spatial — constraint propagates through an extended 3D arrangement"),
+                     ("𐑼","Temporal/iterative — recurs through a closed cycle with a reset step"),
+                     ("𐑦","Scale-collapse — the boundary carries the full bulk content losslessly; surface and interior are one register (need not imply 𐑸 topology)")]},
         {"short": "⊣",  "long": "topology",             "question": "What is the connectivity pattern of influence?",
          "options": [("𐑡","Generic network — connected graph, hub-spoke, mixed connectivity"),
                      ("𐑰","Containment / branched tree — partners enter a container or nested hierarchy"),
                      ("𐑥","Cyclic closure — cyclic interface, figure-8, double-well"),
                      ("𐑶","Fully enclosed — partner cannot exit without distorting the container"),
                      ("𐑸","Scale-collapse — connectivity in which the boundary carries the full bulk content losslessly (justify boundary/bulk coupling with dimensionality)")]},
-        {"short": "⊢",  "long": "dimensionality",      "question": "What is the operating space — the degree of freedom of constraint propagation?",
-         "options": [("𐑛","Point-like — local, operates on a single unit"),
-                     ("𐑨","Spatial — constraint propagates through an extended 3D arrangement"),
-                     ("𐑼","Temporal/iterative — recurs through a closed cycle with a reset step"),
-                     ("𐑦","Scale-collapse — the boundary carries the full bulk content losslessly; surface and interior are one register (need not imply 𐑸 topology)")]},
         {"short": "⊞",  "long": "stoichiometry",        "question": "What is the participation ratio?",
          "options": [("𐑙","Equal symmetric pairing"),
                      ("𐑕","Higher-order symmetric — oligomers, committees"),

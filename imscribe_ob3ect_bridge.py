@@ -81,7 +81,7 @@ _PRIM_ORDER = ["\u22a2", "\u22a3", "\u227b", "\u227a", "\u22c8", "\u22a4", "\u22
 _LOCAL_PROVIDERS = {"local", "llamacpp", "llama-server", "vllm", "ollama",
                     "local-http", "lmstudio", "lm-studio"}
 _API_PROVIDERS = {"openrouter", "deepseek", "gemini", "google", "groq",
-                  "qwen", "mistral", "anthropic", "kilo", "kilocode"}
+                  "qwen", "mistral", "anthropic", "kilo", "kilocode", "nvidia"}
 
 
 def resolve_bridge_route(provider=None, model=None):

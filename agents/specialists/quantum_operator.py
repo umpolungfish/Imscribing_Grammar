@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """
 quantum_operator.py — Quantum Computation ⊙perator (Fibonacci anyon QC, SIC-POVM, IMASM↔Quantum translation).
-
 Launches a TrueAgenticAgent with the quantum-computation-specialist system prompt.
 Inherits all tools, Frobenius verification, and the THINK→ACT→OBSERVE→UPDATE loop.
 Session persistence: context auto-saves between invocations. Use --continue or --session-id
 to resume prior work with full message history and trajectory restored.
-
 Usage:
-    uv run agents/specialists/quantum_operator.py "Compile a Toffoli gate to Fibonacci braid at 19 strands"
-    uv run agents/specialists/quantum_operator.py --model claude-opus-4 "Verify the d=2048 Stark unit via Gauss sums"
-    uv run agents/specialists/quantum_operator.py --continue "Extend the Jones polynomial cross-check"
-    uv run agents/specialists/quantum_operator.py --session-id 20250315T120000Z-abc12345 "Analyze the Belnap QFT finding"
-    uv run agents/specialists/quantum_operator.py --list-sessions
-    uv run agents/specialists/quantum_operator.py --max-windings 50 "Compute the winding spectrum for H T S X circuit"
+uv run agents/specialists/quantum_operator.py "Compile a Toffoli gate to Fibonacci braid at 19 strands"
+uv run agents/specialists/quantum_operator.py --model claude-opus-4 "Verify the d=2048 Stark unit via Gauss sums"
+uv run agents/specialists/quantum_operator.py --continue "Extend the Jones polynomial cross-check"
+uv run agents/specialists/quantum_operator.py --session-id 20250315T120000Z-abc12345 "Analyze the Belnap QFT finding"
+uv run agents/specialists/quantum_operator.py --list-sessions
+uv run agents/specialists/quantum_operator.py --max-windings 50 "Compute the winding spectrum for H T S X circuit"
 """
-
 from __future__ import annotations
-
 import asyncio
+import json
 import sys
 import os
 from pathlib import Path
@@ -27,53 +24,29 @@ _PARENT = Path(__file__).resolve().parent.parent
 if str(_PARENT) not in sys.path:
     sys.path.insert(0, str(_PARENT))
 
-from true_agentic_agent import (TrueAgenticAgent, _load_system_prompt,
-                                _GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER)
+from true_agentic_agent import (_GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER)
 from specialists import QUANTUM_SPECIALIST_PROMPT
-from session_db import get_session_db
+from operator_runtime import SpecialistOperator
 
+# ═════════════════════════════════════════════════════════════════════════════
+# MODEL RESOLUTION HELPER
+# ═════════════════════════════════════════════════════════════════════════════
+def _resolve_model(args):
+    """Resolve model from args or environment variables."""
+    if not args.model:
+        _m = os.environ.get("IG_MODEL", "")
+        _pv = os.environ.get("IG_PROVIDER", "")
+        if not _m:
+            raise SystemExit(
+                "IG_MODEL is not set. Set IG_PROVIDER and IG_MODEL, or pass --model.\n"
+                "  export IG_PROVIDER=openrouter\n"
+                "  export IG_MODEL=<model-id>")
+        args.model = f"{_pv}:{_m}" if _pv and ":" not in _m else _m
 
-class QuantumOperator(TrueAgenticAgent):
-    """Quantum Computation-focused ⊙perator — bridges IMASM grammar and quantum computation.
-    Session-aware: auto-saves trajectory and messages."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._custom_system_prompt = (
-            QUANTUM_SPECIALIST_PROMPT + _GRAMMAR_FIRST_RIDER + _PARTNERSHIP_RIDER
-        )
-        self._session_id: str | None = None
-
-    async def run(self, task: str) -> str:
-        """Run with the quantum-specialist system prompt injected."""
-        import true_agentic_agent as _taa
-        _original_load = _taa._load_system_prompt
-        _taa._load_system_prompt = lambda: self._custom_system_prompt
-        try:
-            return await super().run(task)
-        finally:
-            _taa._load_system_prompt = _original_load
-
-    def save_session(self, task: str, tags: list[str] | None = None,
-                     extra: dict | None = None) -> str:
-        """Save current trajectory and messages to the session DB. Returns session_id."""
-        db = get_session_db()
-        sid = db.save(self, task, tags=tags, extra=extra)
-        self._session_id = sid
-        return sid
-
-    @staticmethod
-    def load_session(session_id: str):
-        """Load a prior session. Returns (metadata, messages, windings)."""
-        db = get_session_db()
-        return db.load(session_id)
-
-    @staticmethod
-    def list_sessions(limit: int = 20):
-        """List recent saved sessions."""
-        db = get_session_db()
-        return db.list_sessions(limit=limit)
-
+class QuantumOperator(SpecialistOperator):
+    """Quantum specialist operator."""
+    QuantumOperator.specialist_prompt = QUANTUM_SPECIALIST_PROMPT
+    QuantumOperator.prompt_riders = (_GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER,)
 
 def main():
     import argparse
@@ -107,20 +80,11 @@ def main():
     p.add_argument("--no-save", action="store_true",
                    help="Disable auto-save after run.")
     args = p.parse_args()
-    # The flag and IG_STREAM are one switch: the reader in true_agentic_agent
-    # consults the environment, so setting it here makes both spellings work.
+
     if getattr(args, "stream", False):
         os.environ["IG_STREAM"] = "1"
 
-    if not args.model:
-        _m = os.environ.get("IG_MODEL", "")
-        _pv = os.environ.get("IG_PROVIDER", "")
-        if not _m:
-            raise SystemExit(
-                "IG_MODEL is not set. Set IG_PROVIDER and IG_MODEL, or pass --model.\n"
-                "  export IG_PROVIDER=openrouter\n"
-                "  export IG_MODEL=<model-id>")
-        args.model = f"{_pv}:{_m}" if _pv and ":" not in _m else _m
+    _resolve_model(args)
 
     # ── Session listing ──
     if args.list_sessions:
@@ -140,7 +104,6 @@ def main():
     preloaded_traj = None
     winding_offset = 0
     restored_sid = ""
-
     if args.continue_:
         sessions = QuantumOperator.list_sessions(limit=1)
         if sessions:
@@ -163,6 +126,7 @@ def main():
         except KeyError:
             print(f"[Session not found: {args.session_id}. Starting fresh.]")
             restored_sid = ""
+
     # ── Interactive mode ──
     if args.interactive or not args.task:
         print("═" * 72)
@@ -173,7 +137,6 @@ def main():
         print("           IMASM ring walks, Belnap ParaASM, mOMonadOS kernel, web research")
         print("  Enter task → blank line submits. 'quit' or Ctrl-D exits.")
         print("═" * 72)
-
         agent = QuantumOperator(
             model=args.model,
             max_windings=args.max_windings,
@@ -185,7 +148,6 @@ def main():
             preloaded_trajectory=preloaded_traj,
             starting_winding_offset=winding_offset,
         )
-
         session_task_log: list[str] = []
         try:
             while True:
@@ -215,7 +177,6 @@ def main():
                     continue
                 task = "\n".join(task_lines)
                 session_task_log.append(task)
-
                 result = asyncio.run(agent.run(task))
                 paused = getattr(agent, "interrupted", False)
                 print(f"\n{'─'*52}")
@@ -224,27 +185,24 @@ def main():
                 if paused:
                     print("  [context held — your next entry continues this "
                           "trajectory; it does not start a new one]")
-                print(f"Windings:{len(agent.trajectory)}  "
-                      f"Frobenius:{agent.frobenius_ratio:.0%}  "
-                      f"Tier:{agent.structural_type.get('ouroboricity', '?')}")
-
+                    print(f"Windings:{len(agent.trajectory)}  "
+                          f"Frobenius:{agent.frobenius_ratio:.0%}  "
+                          f"Tier:{agent.structural_type.get('ouroboricity', '?')}")
                 if not args.no_save:
                     sid = agent.save_session(
                         f"interactive[{len(session_task_log)}]: {task[:80]}",
                         tags=["quantum", "interactive"],
                     )
                     print(f"  Session: {sid}")
-
                 preloaded_msgs = list(agent._messages)
                 preloaded_traj = list(agent.trajectory) if hasattr(agent, 'trajectory') else []
                 winding_offset = len(agent.trajectory)
                 agent.preloaded_messages = preloaded_msgs
                 agent.preloaded_trajectory = preloaded_traj
                 agent.starting_winding_offset = winding_offset
-
         except (EOFError, KeyboardInterrupt):
             print("\n[quantum operator session ended]")
-        return
+            return
 
     # ── Single-task mode ──
     agent = QuantumOperator(
@@ -258,7 +216,6 @@ def main():
         preloaded_trajectory=preloaded_traj,
         starting_winding_offset=winding_offset,
     )
-
     result = asyncio.run(agent.run(args.task))
     print(f"\n{'─'*72}")
     print(result)
@@ -266,13 +223,10 @@ def main():
     print(f"  Windings: {len(agent.trajectory)}  "
           f"Frobenius: {agent.frobenius_ratio:.0%}  "
           f"Tier: {agent.structural_type.get('ouroboricity', '?')}")
-
     if not args.no_save:
         sid = agent.save_session(args.task, tags=["quantum"])
         print(f"  Session saved: {sid}")
-
     if args.output:
-        import json as _json
         payload = {
             "specialist": "quantum_operator",
             "session_id": agent._session_id,
@@ -290,9 +244,8 @@ def main():
             ],
         }
         with open(args.output, "w") as fh:
-            _json.dump(payload, fh, indent=2, ensure_ascii=False)
+            json.dump(payload, fh, indent=2, ensure_ascii=False)
         print(f"  Trajectory saved to {args.output}")
-
 
 if __name__ == "__main__":
     main()

@@ -44,7 +44,8 @@ Usage:
         print(f"  Frobenius closed: {cycle.frobenius_closed}")
 
 Models: any model alias from induction_harness MODEL_REGISTRY, or a full model ID.
-Provider: OpenRouter via OPENROUTER_API_KEY.
+Provider: OpenRouter via OPENROUTER_API_KEY, NVIDIA NIM via NVIDIA_API_KEY
+(prefix `nvidia:`), DeepSeek, Qwen, Groq, Kilo, OpenAI via their own prefixes.
 """
 
 from __future__ import annotations
@@ -65,6 +66,38 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from functools import lru_cache
+
+_TILDE_PATTERN = re.compile(r'(?<!\w)~(?=/|\w+/|$)')
+
+# Protected build/dependency/toolchain paths.  A generation must never delete,
+# replace, clone, or overwrite these through run_command or the write tools.
+_PROTECTED_DESTRUCTIVE_VERBS = re.compile(
+    r'\b(?:rm|rmdir|unlink|shred|mv|cp|git\s+(?:clone|clean|reset|checkout)|'
+    r'lake\s+(?:update|clean)|shutil\.rmtree|os\.remove|os\.rmdir)\b', re.I)
+_PROTECTED_TARGET_TOKENS = re.compile(
+    r'(?:\.lake(?:/|$)|build/stage[0-9]|lean-toolchain|(?<![\w/])mathlib(?![\w/])|toolchain)', re.I)
+
+
+def _blocked_protected_command(command: str) -> str | None:
+    """Return a refusal string if a shell command would touch protected paths."""
+    if (_PROTECTED_DESTRUCTIVE_VERBS.search(command)
+            and _PROTECTED_TARGET_TOKENS.search(command)):
+        return (
+            "(BLOCKED: command targets a protected build, dependency, or "
+            "toolchain path. These paths are managed outside the operator. "
+            "Do not delete, clone, move, overwrite, or reset them.)"
+        )
+    return None
+
+
+def _protected_write_target(path: str) -> bool:
+    """True if a write path lands inside a protected build/dependency tree."""
+    p = str(path).replace("\\", "/")
+    return (
+        "/.lake/" in p or p.startswith(".lake/")
+        or "/build/stage" in p or p.startswith("build/stage")
+        or p.endswith("/lean-toolchain") or p == "lean-toolchain"
+    )
 
 # ── Session persistence ──────────────────────────────────────────
 try:
@@ -118,27 +151,42 @@ _MAX_TOOL_OUTPUT_CHARS: int = 12_000
 # ── Path expansion ─────────────────────────────────────────────────
 
 def _expand_tilde(action_input: dict) -> dict:
-    """Recursively expand ~/ to /home/<user>/ in all string values of action_input.
-    This ensures the LLM can write ~/path in tool calls and the harness
-    resolves it to the absolute path automatically."""
-    import os as _os
-    for key, val in action_input.items():
+    """Expand home-directory shorthand recursively in tool arguments.
+
+    Handles dictionaries and lists so paths nested in structured arguments are
+    normalized before emitters receive them. The compiled pattern avoids
+    recompiling the same expression on every command.
+    """
+    for key, val in list(action_input.items()):
         if isinstance(val, str):
-            # Expand leading ~/ and ~user/ patterns
             if val.startswith("~/"):
-                action_input[key] = _os.path.expanduser(val)
-            # Also expand ~/ embedded after whitespace (e.g. in shell commands)
+                action_input[key] = os.path.expanduser(val)
             elif "~/" in val:
-                import re as _re
-                # For commands, use regex to catch all ~/ occurrences
-                action_input[key] = _re.sub(
-                    r'(?<!\w)~(?=/|\w+/|$)',
-                    lambda m: _os.path.expanduser(m.group()),
-                    val
+                action_input[key] = _TILDE_PATTERN.sub(
+                    lambda match: os.path.expanduser(match.group()), val
                 )
         elif isinstance(val, dict):
             _expand_tilde(val)
+        elif isinstance(val, list):
+            action_input[key] = _expand_tilde_list(val)
     return action_input
+
+
+def _expand_tilde_list(values: list) -> list:
+    """Expand path shorthand in nested list values without replacing the list."""
+    for index, value in enumerate(values):
+        if isinstance(value, str):
+            if value.startswith("~/"):
+                values[index] = os.path.expanduser(value)
+            elif "~/" in value:
+                values[index] = _TILDE_PATTERN.sub(
+                    lambda match: os.path.expanduser(match.group()), value
+                )
+        elif isinstance(value, dict):
+            _expand_tilde(value)
+        elif isinstance(value, list):
+            _expand_tilde_list(value)
+    return values
 
 """Maximum chars for any single tool output. Larger outputs are auto-truncated."""
 
@@ -271,6 +319,9 @@ def _thinking_extra_body(base_url: str) -> Dict[str, Any]:
         return {"enable_thinking": on}
     if "openrouter.ai" in u:
         return {"reasoning": {"enabled": on}}
+    if "integrate.api.nvidia.com" in u:
+        # NVIDIA NIM accepts reasoning_effort: "low" | "medium" | "high".
+        return {"reasoning_effort": "high"} if on else {}
     # llama.cpp / llama-server: reasoning is a server-side template concern.
     _llamacpp_hint = (
         os.environ.get("LLAMACPP_URL", "")
@@ -551,7 +602,8 @@ class _LocalChatCompletions:
         # would kill a request the CPU had already answered.
         _on_cpu = False
 
-        with torch.no_grad():
+        _inference_context = getattr(torch, "inference_mode", torch.no_grad)
+        with _inference_context():
             try:
                 _gen_kwargs: dict = dict(
                     max_new_tokens=_effective_max_tokens,
@@ -790,6 +842,11 @@ def _build_client(base_url: str = "", api_key: str = "") -> "openai.OpenAI":
             api_key = os.environ.get("OPENAI_API_KEY", "")
             if not api_key:
                 sys.exit("OPENAI_API_KEY not set (required for OpenAI endpoint).")
+        elif "integrate.api.nvidia.com" in base_url:
+            # NVIDIA NIM — key comes from NVIDIA_API_KEY.
+            api_key = os.environ.get("NVIDIA_API_KEY", "")
+            if not api_key:
+                sys.exit("NVIDIA_API_KEY not set (required for NVIDIA NIM endpoint).")
         else:
             api_key = os.environ.get("OPENROUTER_API_KEY", "")
             if not api_key:
@@ -876,6 +933,10 @@ REMOTE_API_PROVIDERS: Dict[str, Tuple[str, str]] = {
     # proxy headers, no model-name rewriting, key from OPENAI_API_KEY.
     # Use the `openai:` prefix (e.g. `openai:gpt-4o`) to route directly.
     "openai":   ("https://api.openai.com/v1",                            "OPENAI_API_KEY"),
+    # NVIDIA NIM / integrate.api.nvidia.com — OpenAI-compatible chat completions.
+    # Prefix: `nvidia:mistralai/mistral-large-4-1t-a52b` (or any NVIDIA model slug).
+    # Key env var: NVIDIA_API_KEY (an nvapi-… key from build.nvidia.com).
+    "nvidia":   ("https://integrate.api.nvidia.com/v1",                 "NVIDIA_API_KEY"),
 }
 
 
@@ -892,6 +953,7 @@ def _resolve_model_and_endpoint(model_str: str) -> Tuple[str, str, str]:
         qwen:model-id          → Qwen/DashScope API (QWEN_API_KEY)
         kilo:model-id          → Kilo Gateway API (KILO_API_KEY)
         kilocode:model-id      → Kilo Gateway API (KILO_API_KEY)
+        nvidia:model-id        → NVIDIA NIM API (NVIDIA_API_KEY)
         openai:model-id        → OpenAI API (OPENAI_API_KEY)
     No prefix → check MODEL_ALIASES, then use OpenRouter.
     OPENROUTER_MODEL env var overrides the resolved OpenRouter model ID.
@@ -1143,6 +1205,9 @@ def _imasm_kernel(cmds: str, timeout: int = 900) -> str:
 
 def _run_command_emit(args: Dict[str, Any]) -> str:
     cmd = args["command"]
+    blocked = _blocked_protected_command(cmd)
+    if blocked is not None:
+        return blocked
     timeout = args.get("timeout", 30)
     try:
         r = subprocess.run(
@@ -1274,12 +1339,22 @@ _TUPLE_RE = re.compile(r"⟨\s*([^⟩]+?)\s*⟩")
 _NAME_RE = re.compile(r"\b([a-z][a-z0-9_]{2,40})\b")
 
 
+def _load_catalog_entries(catalog_path: str | Path) -> List[Dict[str, Any]]:
+    """Load catalog entries from either a JSON list or a {"imscriptions": [...]} wrapper."""
+    raw = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        raw = raw.get("imscriptions") or raw.get("entries") or []
+    if not isinstance(raw, list):
+        return []
+    return [e for e in raw if isinstance(e, dict) and "name" in e]
+
+
 def _catalog_tuples() -> Dict[str, Tuple[str, ...]]:
     """name -> ground-truth 12-tuple, loaded fresh from IG_catalog.json every call.
     No cache survives a process restart; this is intentionally re-read each time
     so a catalog edit is picked up without restarting the agent."""
     from IG_inquiry import CATALOG_PATH
-    entries = json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))
+    entries = _load_catalog_entries(CATALOG_PATH)
     return {e["name"]: tuple(e.get(k, "") for k in _PRIM_KEYS) for e in entries}
 
 
@@ -1364,6 +1439,8 @@ def _file_write_emit(args: Dict[str, Any]) -> str:
         )
     path = args["path"]
     content = args["content"]
+    if _protected_write_target(path):
+        return f"(BLOCKED: {path} is inside a protected build/dependency tree)"
     try:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -1407,6 +1484,8 @@ def _chunked_write_emit(args: Dict[str, Any]) -> str:
     mode = args.get("mode", "a")
     if mode not in ("w", "a"):
         return f"(chunked_write error: mode must be 'w' or 'a', got {mode!r})"
+    if _protected_write_target(path):
+        return f"(BLOCKED: {path} is inside a protected build/dependency tree)"
     try:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -1484,29 +1563,60 @@ def _web_fetch_verify(emit_input: Dict, emit_output: str,
 
 def _get_dispatcher():
     """
-    Return a ToolDispatcher instance backed by the live catalog.
-    Cached at module level after first call.
+    Return a fresh ToolDispatcher backed by the live catalog.
+
+    The dispatcher/catalog are intentionally rebuilt per call so catalog
+    changes remain visible. Import/reload is more expensive and is performed
+    only when IG_inquiry.py has changed on disk.
     """
-    # Always reload IG_inquiry to pick up patches (module may be stale)
     import importlib
-    if 'IG_inquiry' in sys.modules:
-        importlib.reload(sys.modules['IG_inquiry'])
-    _get_dispatcher._instance = None
-    try:
-        project_root = str(Path(__file__).parent.parent)
+    import threading
+
+    lock = getattr(_get_dispatcher, "_lock", None)
+    if lock is None:
+        lock = threading.RLock()
+        _get_dispatcher._lock = lock
+
+    with lock:
+        project_root = str(Path(__file__).resolve().parent.parent)
         if project_root not in sys.path:
             sys.path.insert(0, project_root)
-        from IG_inquiry import ToolDispatcher, SessionCatalog, CATALOG_PATH
-        catalog = SessionCatalog(catalog_path=CATALOG_PATH)
-        _get_dispatcher._instance = ToolDispatcher(
-            catalog=catalog,
-            question_queue=[],
-            insights=[],
-        )
-    except Exception as exc:
-        _get_dispatcher._instance = None
-        raise RuntimeError(f"Could not load ToolDispatcher: {exc}") from exc
-    return _get_dispatcher._instance
+
+        module = sys.modules.get("IG_inquiry")
+        try:
+            if module is None:
+                module = importlib.import_module("IG_inquiry")
+            module_path = getattr(module, "__file__", None)
+            try:
+                module_mtime = Path(module_path).stat().st_mtime_ns if module_path else None
+            except OSError:
+                module_mtime = None
+
+            previous_mtime = getattr(_get_dispatcher, "_module_mtime", None)
+            if previous_mtime is not None and module_mtime != previous_mtime:
+                module = importlib.reload(module)
+                module_path = getattr(module, "__file__", None)
+                try:
+                    module_mtime = Path(module_path).stat().st_mtime_ns if module_path else None
+                except OSError:
+                    module_mtime = None
+            _get_dispatcher._module_mtime = module_mtime
+
+            ToolDispatcher = module.ToolDispatcher
+            SessionCatalog = module.SessionCatalog
+            CATALOG_PATH = module.CATALOG_PATH
+            catalog = SessionCatalog(catalog_path=CATALOG_PATH)
+            instance = ToolDispatcher(
+                catalog=catalog,
+                question_queue=[],
+                insights=[],
+            )
+            _get_dispatcher._instance = instance
+            return instance
+        except Exception as exc:
+            _get_dispatcher._instance = None
+            raise RuntimeError(f"Could not load ToolDispatcher: {exc}") from exc
+
 
 _get_dispatcher._instance = None  # type: ignore[attr-defined]
 
@@ -1557,6 +1667,7 @@ _IG_REQUIRED_ARGS: Dict[str, Dict] = {
 
 
 _ECHO_DESC_CHARS = 300
+
 
 
 def _emit_short_echo(payload: Dict[str, Any]) -> str:
@@ -1830,7 +1941,10 @@ def _context_review_verify(emit_input: Dict, emit_output: str,
 
 
 # Tools that cannot be rewritten — prevent loop escape and terminal-action corruption.
-_PROTECTED_TOOLS = frozenset({"rewrite_tool", "done"})
+_PROTECTED_TOOLS = frozenset({
+    "rewrite_tool", "done", "run_command", "file_write", "file_read",
+    "chunked_write", "rewrite", "write_file",
+})
 
 
 def _rewrite_tool_emit(args: Dict[str, Any]) -> str:
@@ -2196,7 +2310,7 @@ def _imscribe_system_verify(emit_input: Dict, emit_output: str,
             if project_root not in sys.path:
                 sys.path.insert(0, project_root)
             from IG_inquiry import CATALOG_PATH
-            catalog_entries = json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))
+            catalog_entries = _load_catalog_entries(CATALOG_PATH)
             if any(e.get("name") == name for e in catalog_entries):
                 return (f"Frobenius closed — '{name}' confirmed in catalog on disk", True)
             return (f"Frobenius OPEN — '{name}' NOT found in catalog on disk after encode()", False)
@@ -3902,6 +4016,7 @@ def _grammar_tool_names():
             _GRAMMAR_TOOL_NAMES = set(_IG_REQUIRED_ARGS)
     return _GRAMMAR_TOOL_NAMES
 
+@lru_cache(maxsize=1)
 def _tool_roster() -> str:
     """Every tool, named and described, laid out in full.
 
@@ -4094,17 +4209,21 @@ def _tool_result_msg(tool_call_id: str, content: str) -> Dict:
 # on definition and keep the Unicode originals for emit-function compatibility.
 
 def _strip_key_whitespace(args: Dict[str, Any]) -> Dict[str, Any]:
-    """A small local model often emits a primitive key with a stray space (" >"
-    instead of "≻"). Exact-match validation then calls that primitive missing and
-    the agent loops re-sending the same call. Trim, recursively."""
-    for k in list(args.keys()):
-        if isinstance(k, str) and k != k.strip():
-            ks = k.strip()
-            if ks not in args:
-                args[ks] = args.pop(k)
-    for k in list(args.keys()):
-        if isinstance(args[k], dict):
-            _strip_key_whitespace(args[k])
+    """Trim whitespace from argument keys at every nested dict/list depth."""
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            for key in list(value):
+                if isinstance(key, str) and key != key.strip():
+                    normalized = key.strip()
+                    if normalized not in value:
+                        value[normalized] = value.pop(key)
+            for nested in value.values():
+                visit(nested)
+        elif isinstance(value, list):
+            for nested in value:
+                visit(nested)
+
+    visit(args)
     return args
 
 
@@ -4945,17 +5064,17 @@ class TrueAgenticAgent:
                 if code is not None and 400 <= code < 500 and code != 429:
                     raise RuntimeError(f"Fatal API error {code}: {err}") from exc
                 
-                # Connection errors with no status code
-                if code is None:
-                    if "timeout" in err.lower() or "timed out" in err.lower():
-                        if attempt < max_retries["timeout"]:
-                            delay = 10.0 * (2 ** attempt)
-                            if self.verbose:
-                                self._log(f"  [RETRY: timeout (attempt {attempt+1}/{max_retries['timeout']}) — waiting {delay:.0f}s]", "WARNING")
-                            await _asyncio.sleep(delay)
-                            continue
-                    else:
-                        raise RuntimeError(f"LLM connection failed: {err}") from exc
+                # Connection errors with no status code. Timeouts get the
+                # longer dedicated backoff; other socket/DNS/reset failures
+                # fall through to the general transient retry policy below.
+                if code is None and ("timeout" in err.lower() or "timed out" in err.lower()):
+                    if attempt < max_retries["timeout"]:
+                        delay = 10.0 * (2 ** attempt)
+                        if self.verbose:
+                            self._log(f"  [RETRY: timeout (attempt {attempt+1}/{max_retries['timeout']}) — waiting {delay:.0f}s]", "WARNING")
+                        await _asyncio.sleep(delay)
+                        continue
+                    raise RuntimeError(f"LLM connection timed out: {err}") from exc
                 
                 # 429 rate limit
                 if code == 429:
@@ -4985,12 +5104,12 @@ class TrueAgenticAgent:
                 
                 # All retries exhausted
                 return (f"(LLM error after {attempt+1} attempts: {err})",
-                        "run_command", {"command": "echo API_ERROR"}, "err-0")
+                        "run_command", {"command": "echo API_ERROR"}, "err-0", None)
 
         else:
             # All retries exhausted without a successful response
             return (f"(LLM error after all retries: {last_error})",
-                    "run_command", {"command": "echo API_ERROR"}, "err-0")
+                    "run_command", {"command": "echo API_ERROR"}, "err-0", None)
 
         if not response or not response.choices:
             # Empty choices = context overflow or API refusal.
@@ -5006,7 +5125,7 @@ class TrueAgenticAgent:
             # Already retried — give up
             self._empty_choices_retried = False
             return (f"(empty choices after retry — context may be too large)", "run_command",
-                    {"command": "echo EMPTY_CHOICES_PERSIST"}, "trim-0")
+                    {"command": "echo EMPTY_CHOICES_PERSIST"}, "trim-0", None)
 
         msg = response.choices[0].message
         reasoning = (msg.content or "").strip()

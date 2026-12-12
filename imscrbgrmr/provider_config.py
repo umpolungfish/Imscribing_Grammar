@@ -100,6 +100,12 @@ class ProviderConfig:
                     "max_tokens_default": 4000,
                     "temperature_default": 0.7,
                 },
+                "nvidia": {
+                    "default_model": "mistralai/mistral-large-4-1t-a52b",
+                    "base_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+                    "max_tokens_default": 4096,
+                    "temperature_default": 0.5,
+                },
                 "local": {
                     "default_model": "Q3p8",
                     "max_tokens_default": 512,
@@ -188,6 +194,7 @@ class ProviderConfig:
             "mistral": "codestral-2508",
             "google": "gemini-2.0-flash-exp",
             "groq": "llama-3.3-70b-versatile",
+            "nvidia": "mistralai/mistral-large-4-1t-a52b",
             "openrouter": "deepseek/deepseek-chat",
             "orcarouter": "orcarouter/auto",
         }

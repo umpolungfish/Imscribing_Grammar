@@ -30,53 +30,17 @@ _PARENT = Path(__file__).resolve().parent.parent
 if str(_PARENT) not in sys.path:
     sys.path.insert(0, str(_PARENT))
 
-from true_agentic_agent import (TrueAgenticAgent, _load_system_prompt,
-                                _GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER)
+from true_agentic_agent import (_GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER)
 from specialists import CLOSURE_SPECIALIST_PROMPT
-from session_db import get_session_db
+from operator_runtime import SpecialistOperator
 
 
-class ClosureOperator(TrueAgenticAgent):
-    """Closure-focused ⊙perator — measurement and fixed points as one subject.
-    Session-aware: auto-saves trajectory and messages."""
+class ClosureOperator(SpecialistOperator):
+    """Closure specialist operator."""
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._custom_system_prompt = (
-            CLOSURE_SPECIALIST_PROMPT + _GRAMMAR_FIRST_RIDER + _PARTNERSHIP_RIDER
-        )
-        self._session_id: str | None = None
 
-    async def run(self, task: str) -> str:
-        """Run with the closure-specialist system prompt injected."""
-        import true_agentic_agent as _taa
-        _original_load = _taa._load_system_prompt
-        _taa._load_system_prompt = lambda: self._custom_system_prompt
-        try:
-            return await super().run(task)
-        finally:
-            _taa._load_system_prompt = _original_load
-
-    def save_session(self, task: str, tags: list[str] | None = None,
-                     extra: dict | None = None) -> str:
-        """Save current trajectory and messages to the session DB. Returns session_id."""
-        db = get_session_db()
-        sid = db.save(self, task, tags=tags, extra=extra)
-        self._session_id = sid
-        return sid
-
-    @staticmethod
-    def load_session(session_id: str):
-        """Load a prior session. Returns (metadata, messages, windings)."""
-        db = get_session_db()
-        return db.load(session_id)
-
-    @staticmethod
-    def list_sessions(limit: int = 20):
-        """List recent saved sessions."""
-        db = get_session_db()
-        return db.list_sessions(limit=limit)
-
+ClosureOperator.specialist_prompt = CLOSURE_SPECIALIST_PROMPT
+ClosureOperator.prompt_riders = (_GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER,)
 
 def main():
     import argparse

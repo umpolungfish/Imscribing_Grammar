@@ -397,6 +397,7 @@ _OPENAI_BASE_URLS: Dict[str, str] = {
     "google":      "https://generativelanguage.googleapis.com/v1beta/openai/",
     "gemini":      "https://generativelanguage.googleapis.com/v1beta/openai/",
     "openrouter":  "https://openrouter.ai/api/v1",
+    "nvidia":      "https://integrate.api.nvidia.com/v1",
     "local":       os.environ.get("IG_LOCAL_BASE_URL") or os.environ.get("LOCAL_MODEL_URL", "http://localhost:11434/v1"),
 }
 
@@ -421,6 +422,7 @@ _PROVIDER_API_KEY_ENV: Dict[str, str] = {
     "gemini":      "GOOGLE_API_KEY",
     "mistral":     "MISTRAL_API_KEY",
     "openrouter":  "OPENROUTER_API_KEY",
+    "nvidia":      "NVIDIA_API_KEY",
     "local":       "LOCAL_API_KEY",
 }
 
@@ -6950,7 +6952,7 @@ if __name__ == "__main__":
     if not provider:
         parser.error(
             "No provider specified. Use --provider (-p) or set IG_PROVIDER "
-            "(e.g. openrouter, deepseek, qwen, anthropic, mistral)."
+            "(e.g. openrouter, deepseek, qwen, anthropic, mistral, nvidia)."
         )
 
     # Model: CLI flag > IG_MODEL env > provider default
@@ -6962,6 +6964,7 @@ if __name__ == "__main__":
         "google":     "gemini-2.0-flash",
         "mistral":    "mistral-large-latest",
         "openrouter": "x-ai/grok-4.1-fast",
+        "nvidia":    "mistralai/mistral-large-4-1t-a52b",
         "local":      os.environ.get("IG_MODEL") or os.environ.get("LOCAL_MODEL", "qwen3:8b"),
         "local_hf":   os.environ.get("IG_MODEL") or os.environ.get("LOCAL_MODEL", _MERGED2_PATH),
     }

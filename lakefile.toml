@@ -48,3 +48,12 @@ name = "Manuscript_ZFCt"
 globs = [
   "Manuscript_ZFCt"
 ]
+
+[[lean_lib]]
+name = "Imscribing"
+globs = [
+  "Imscribing.IdempotentGcd",
+  "Imscribing.Idempotent15",
+  "Imscribing.IdempotentBijection",
+  "Imscribing.Idempotent"
+]

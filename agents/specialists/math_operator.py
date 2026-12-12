@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """
 math_operator.py — Mathematics ⊙perator (MoDoT, m3iosis, grammar↔conventional translation).
-
 Launches a TrueAgenticAgent with the mathematics-specialist system prompt.
 Inherits all tools, Frobenius verification, and the THINK→ACT→OBSERVE→UPDATE loop.
 Session persistence: context auto-saves between invocations. Use --continue or --session-id
 to resume prior work with full message history and trajectory restored.
-
 Usage:
-    uv run agents/specialists/math_operator.py "Derive the SIC-POVM functor in categorical terms"
-    uv run agents/specialists/math_operator.py --model claude-opus-4 "Prove the Zauner embedding for d=12"
-    uv run agents/specialists/math_operator.py --continue "Extend the derivation from last session"
-    uv run agents/specialists/math_operator.py --session-id 20250315T120000Z-abc12345 "Verify the Lean proof"
-    uv run agents/specialists/math_operator.py --list-sessions
-    uv run agents/specialists/math_operator.py --max-windings 50 "Translate ZFC set theory to grammar tuple"
+uv run agents/specialists/math_operator.py "Derive the SIC-POVM functor in categorical terms"
+uv run agents/specialists/math_operator.py --model claude-opus-4 "Prove the Zauner embedding for d=12"
+uv run agents/specialists/math_operator.py --continue "Extend the derivation from last session"
+uv run agents/specialists/math_operator.py --session-id 20250315T120000Z-abc12345 "Verify the Lean proof"
+uv run agents/specialists/math_operator.py --list-sessions
+uv run agents/specialists/math_operator.py --max-windings 50 "Translate ZFC set theory to grammar tuple"
 """
-
 from __future__ import annotations
-
 import asyncio
+import json
 import sys
 import os
 from pathlib import Path
@@ -27,62 +24,36 @@ _PARENT = Path(__file__).resolve().parent.parent
 if str(_PARENT) not in sys.path:
     sys.path.insert(0, str(_PARENT))
 
-from true_agentic_agent import (TrueAgenticAgent, _load_system_prompt,
-                                _GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER,
-                                _STRUCTURED_FORM_RIDER)
+from true_agentic_agent import (_GRAMMAR_FIRST_RIDER, _PARTNERSHIP_RIDER, _STRUCTURED_FORM_RIDER)
 from specialists import MATH_SPECIALIST_PROMPT
-from session_db import get_session_db
+from operator_runtime import SpecialistOperator
 
+# ═════════════════════════════════════════════════════════════════════════════
+# MODEL RESOLUTION HELPER
+# ═════════════════════════════════════════════════════════════════════════════
+def _resolve_model(args):
+    """Resolve model from args or environment variables."""
+    if not args.model:
+        _m = os.environ.get("IG_MODEL", "")
+        _pv = os.environ.get("IG_PROVIDER", "")
+        if not _m:
+            raise SystemExit(
+                "IG_MODEL is not set. Set IG_PROVIDER and IG_MODEL, or pass --model.\n"
+                "  export IG_PROVIDER=openrouter\n"
+                "  export IG_MODEL=<model-id>")
+        args.model = f"{_pv}:{_m}" if _pv and ":" not in _m else _m
 
-class MathOperator(TrueAgenticAgent):
-    """Mathematics-focused ⊙perator — bridges grammar and conventional mathematics.
-    Session-aware: auto-saves trajectory and message history."""
-
+class MathOperator(SpecialistOperator):
+    """Mathematics operator; optionally enables the structured MoDoT form."""
     def __init__(self, *args, structured: bool = False, **kwargs):
-        super().__init__(*args, **kwargs)
-        # The base run() appends _load_imsgct_context() itself, so adding it
-        # here too put the block in twice. The partnership rider is appended
-        # on every base load path (§P-652); the swap bypasses that, so it is
-        # carried explicitly.
-        # The structured form is the MoDoT agent's rigid scaffold — the hard rules
-        # and the self-reference discipline — carried by appending one canonical
-        # rider. With it, the specialist has the same form as `ask`; without it,
-        # the prior open-loop behaviour, so the two can be compared directly.
-        self._custom_system_prompt = (
-            MATH_SPECIALIST_PROMPT + _GRAMMAR_FIRST_RIDER + _PARTNERSHIP_RIDER
-            + (_STRUCTURED_FORM_RIDER if structured else "")
+        self.prompt_riders = (
+            _GRAMMAR_FIRST_RIDER,
+            _PARTNERSHIP_RIDER,
+            *(() if not structured else (_STRUCTURED_FORM_RIDER,)),
         )
-        self._session_id: str | None = None
+        super().__init__(*args, **kwargs)
 
-    async def run(self, task: str) -> str:
-        """Run with the math-specialist system prompt injected."""
-        import true_agentic_agent as _taa
-        _original_load = _taa._load_system_prompt
-        _taa._load_system_prompt = lambda: self._custom_system_prompt
-        try:
-            return await super().run(task)
-        finally:
-            _taa._load_system_prompt = _original_load
-
-    def save_session(self, task: str, tags: list[str] | None = None,
-                     extra: dict | None = None) -> str:
-        """Save current trajectory and messages to the session DB. Returns session_id."""
-        db = get_session_db()
-        sid = db.save(self, task, tags=tags, extra=extra)
-        self._session_id = sid
-        return sid
-
-    @staticmethod
-    def load_session(session_id: str):
-        """Load a prior session. Returns (metadata, messages, windings)."""
-        db = get_session_db()
-        return db.load(session_id)
-
-    @staticmethod
-    def list_sessions(limit: int = 20):
-        """List recent saved sessions."""
-        db = get_session_db()
-        return db.list_sessions(limit=limit)
+MathOperator.specialist_prompt = MATH_SPECIALIST_PROMPT
 
 def main():
     import argparse
@@ -94,8 +65,6 @@ def main():
                    help="Task description. If omitted, enters interactive mode.")
     p.add_argument("--interactive", "-i", action="store_true",
                    help="Interactive mode. The mathopi/editopi/chemopi aliases pass this.")
-    # Wired to the environment, with no baked-in model. Resolved after
-    # parsing so --model can stand in when the environment is not set.
     p.add_argument("--model", default=None,
                    help="Model id, or provider:model. Taken from $IG_PROVIDER and $IG_MODEL.")
     p.add_argument("--stream", action="store_true", default=False,
@@ -120,20 +89,11 @@ def main():
     p.add_argument("--no-save", action="store_true",
                    help="Disable auto-save after run.")
     args = p.parse_args()
-    # The flag and IG_STREAM are one switch: the reader in true_agentic_agent
-    # consults the environment, so setting it here makes both spellings work.
+
     if getattr(args, "stream", False):
         os.environ["IG_STREAM"] = "1"
 
-    if not args.model:
-        _m = os.environ.get("IG_MODEL", "")
-        _pv = os.environ.get("IG_PROVIDER", "")
-        if not _m:
-            raise SystemExit(
-                "IG_MODEL is not set. Set IG_PROVIDER and IG_MODEL, or pass --model.\n"
-                "  export IG_PROVIDER=openrouter\n"
-                "  export IG_MODEL=<model-id>")
-        args.model = f"{_pv}:{_m}" if _pv and ":" not in _m else _m
+    _resolve_model(args)
 
     # ── Session listing ──
     if args.list_sessions:
@@ -153,7 +113,6 @@ def main():
     preloaded_traj = None
     winding_offset = 0
     restored_sid = ""
-
     if args.continue_:
         sessions = MathOperator.list_sessions(limit=1)
         if sessions:
@@ -175,7 +134,9 @@ def main():
                   f"{len(preloaded_msgs)} messages, {winding_offset} windings restored]")
         except KeyError:
             print(f"[Session not found: {args.session_id}. Starting fresh.]")
-            restored_sid = ""    # ── Interactive mode ──
+            restored_sid = ""
+
+    # ── Interactive mode ──
     if args.interactive or not args.task:
         print("═" * 72)
         print("  MATHEMATICS ⊙PERATOR — Interactive Mode (session-persistent)")
@@ -184,7 +145,6 @@ def main():
         print("  Domains: MoDoT, m3iosis, SIC-POVM, Lean 4, grammar↔conventional")
         print("  Enter task → blank line submits. 'quit' or Ctrl-D exits.")
         print("═" * 72)
-
         agent = MathOperator(
             structured=getattr(args, "structured", False),
             model=args.model,
@@ -197,7 +157,6 @@ def main():
             preloaded_trajectory=preloaded_traj,
             starting_winding_offset=winding_offset,
         )
-
         session_task_log: list[str] = []
         try:
             while True:
@@ -205,7 +164,6 @@ def main():
                 try:
                     first = input(">>> ").rstrip()
                 except KeyboardInterrupt:
-                    # At the prompt Ctrl-C clears the line; Ctrl-D or 'quit' exits.
                     print()
                     continue
                 if first.lower() in ("quit", "exit", "q"):
@@ -216,7 +174,6 @@ def main():
                     try:
                         line = input("... ").rstrip()
                     except KeyboardInterrupt:
-                        # Abandon this entry, keep the session and its context.
                         print()
                         abandoned = True
                         break
@@ -229,7 +186,6 @@ def main():
                     continue
                 task = "\n".join(task_lines)
                 session_task_log.append(task)
-
                 result = asyncio.run(agent.run(task))
                 paused = getattr(agent, "interrupted", False)
                 print(f"\n{'─'*52}")
@@ -238,35 +194,28 @@ def main():
                 if paused:
                     print("  [context held — your next entry continues this "
                           "trajectory; it does not start a new one]")
-                print(f"Windings:{len(agent.trajectory)}  "
-                      f"Frobenius:{agent.frobenius_ratio:.0%}  "
-                      f"Tier:{agent.structural_type.get('ouroboricity', '?')}")
-
+                    print(f"Windings:{len(agent.trajectory)}  "
+                          f"Frobenius:{agent.frobenius_ratio:.0%}  "
+                          f"Tier:{agent.structural_type.get('ouroboricity', '?')}")
                 if not args.no_save:
                     sid = agent.save_session(
                         f"interactive[{len(session_task_log)}]: {task[:80]}",
                         tags=["math", "interactive"],
                     )
                     print(f"  Session: {sid}")
-
-                # Feed the conversation back INTO the agent. run() reads
-                # self.preloaded_messages, which was set once at construction,
-                # so without this every task after the first rebuilt _messages
-                # from scratch and the agent forgot the exchange it had just
-                # had — inside a single interactive session.
                 preloaded_msgs = list(agent._messages)
                 preloaded_traj = list(agent.trajectory) if hasattr(agent, 'trajectory') else []
                 winding_offset = len(agent.trajectory)
                 agent.preloaded_messages = preloaded_msgs
                 agent.preloaded_trajectory = preloaded_traj
                 agent.starting_winding_offset = winding_offset
-
         except (EOFError, KeyboardInterrupt):
             print("\n[math operator session ended]")
-        return
+            return
 
     # ── Single-task mode ──
     agent = MathOperator(
+        structured=getattr(args, "structured", False),
         model=args.model,
         max_windings=args.max_windings,
         max_think_tokens=args.max_tokens,
@@ -277,7 +226,6 @@ def main():
         preloaded_trajectory=preloaded_traj,
         starting_winding_offset=winding_offset,
     )
-
     result = asyncio.run(agent.run(args.task))
     print(f"\n{'─'*72}")
     print(result)
@@ -285,13 +233,10 @@ def main():
     print(f"  Windings: {len(agent.trajectory)}  "
           f"Frobenius: {agent.frobenius_ratio:.0%}  "
           f"Tier: {agent.structural_type.get('ouroboricity', '?')}")
-
     if not args.no_save:
         sid = agent.save_session(args.task, tags=["math"])
         print(f"  Session saved: {sid}")
-
     if args.output:
-        import json as _json
         payload = {
             "specialist": "math_operator",
             "session_id": agent._session_id,
@@ -309,9 +254,8 @@ def main():
             ],
         }
         with open(args.output, "w") as fh:
-            _json.dump(payload, fh, indent=2, ensure_ascii=False)
+            json.dump(payload, fh, indent=2, ensure_ascii=False)
         print(f"  Trajectory saved to {args.output}")
-
 
 if __name__ == "__main__":
     main()

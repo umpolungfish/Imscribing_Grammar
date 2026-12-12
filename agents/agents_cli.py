@@ -72,6 +72,7 @@ REMOTE_API_PROVIDERS: Dict[str, Tuple[str, str]] = {
     "qwen":        ("https://dashscope.aliyuncs.com/compatible-mode/v1",    "QWEN_API_KEY"),
     "groq":        ("https://api.groq.com/openai/v1",                       "GROQ_API_KEY"),
     "orcarouter":  ("https://api.orcarouter.com/v1",                        "ORCAROUTER_API_KEY"),
+    "nvidia":      ("https://integrate.api.nvidia.com/v1",                  "NVIDIA_API_KEY"),
 }
 
 
@@ -91,9 +92,11 @@ def _provider_for(model_str: str, base_url: str = "") -> str:
         prefix = model_str.split(":", 1)[0].lower()
         if prefix in ("ollama", "lm-studio", "lmstudio", "vllm", "local"):
             return "local"
-        if prefix in ("deepseek", "qwen", "openrouter", "anthropic", "openai", "orcarouter"):
+        if prefix in ("deepseek", "qwen", "openrouter", "anthropic", "openai", "orcarouter", "nvidia"):
             return prefix
     u = (base_url or "").lower()
+    if "integrate.api.nvidia.com" in u:
+        return "nvidia"
     for name in ("openrouter", "orcarouter", "deepseek", "dashscope", "anthropic", "openai"):
         if name in u:
             return name
@@ -115,6 +118,7 @@ def resolve_model(model_str: str) -> Tuple[str, str, str]:
         qwen:model-id          → Qwen/DashScope API (QWEN_API_KEY)
         groq:model-id          → Groq API (GROQ_API_KEY)
         orcarouter:model-id    → OrcaRouter API (ORCAROUTER_API_KEY)
+        nvidia:model-id        → NVIDIA NIM API (NVIDIA_API_KEY)
     No prefix → check MODEL_ALIASES, then use OpenRouter.
     """
     if ":" in model_str:

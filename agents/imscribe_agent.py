@@ -75,12 +75,14 @@ _OPENAI_BASE_URLS: Dict[str, str] = {
     "mistral":  "https://api.mistral.ai/v1",
     "google":   "https://generativelanguage.googleapis.com/v1beta/openai/",
     "gemini":   "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "nvidia":   "https://integrate.api.nvidia.com/v1",
 }
 
 # Canonical API key env var per provider (overrides {PROVIDER}_API_KEY default)
 _PROVIDER_API_KEY_ENV: Dict[str, str] = {
     "google": "GOOGLE_API_KEY",
     "gemini": "GOOGLE_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
 }
 
 

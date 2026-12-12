@@ -463,6 +463,7 @@ REMOTE_API_PROVIDERS: Dict[str, Tuple[str, str]] = {
     "deepseek": ("https://api.deepseek.com/v1",                          "DEEPSEEK_API_KEY"),
     "qwen":     ("https://dashscope.aliyuncs.com/compatible-mode/v1",    "QWEN_API_KEY"),
     "groq":     ("https://api.groq.com/openai/v1",                       "GROQ_API_KEY"),
+    "nvidia":   ("https://integrate.api.nvidia.com/v1",                  "NVIDIA_API_KEY"),
 }
 
 
@@ -477,6 +478,7 @@ def _resolve_model_and_endpoint(model_str: str) -> Tuple[str, str, str]:
         local:my-model         → LOCAL_BASE_URL env var (default: ollama)
         deepseek:model-id      → DeepSeek API (DEEPSEEK_API_KEY)
         qwen:model-id          → Qwen/DashScope API (QWEN_API_KEY)
+        nvidia:model-id        → NVIDIA NIM API (NVIDIA_API_KEY)
     No prefix → check MODEL_ALIASES, then use OpenRouter.
     OPENROUTER_MODEL env var overrides the resolved OpenRouter model ID.
     LOCAL_BASE_URL env var overrides the base URL for all local traffic.

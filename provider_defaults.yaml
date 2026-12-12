@@ -97,6 +97,21 @@ providers:
       use_cases:
       - general
       - quick-tasks
+  nvidia:
+    # NVIDIA NIM (integrate.api.nvidia.com) — OpenAI-compatible chat completions.
+    # API key env: NVIDIA_API_KEY. Model ids keep their vendor-qualified slash.
+    default_model: mistralai/mistral-large-4-1t-a52b
+    base_url: https://integrate.api.nvidia.com/v1/chat/completions
+    max_tokens_default: 4096
+    temperature_default: 0.5
+    models:
+    - name: mistralai/mistral-large-4-1t-a52b
+      description: Mistral Large 4 1T A52B (NVIDIA NIM) - reasoning
+      max_tokens: 4096
+      use_cases:
+      - general
+      - reasoning
+      - analysis
   google:
     default_model: gemini-flash-latest
     base_url: https://generativelanguage.googleapis.com
