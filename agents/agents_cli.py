@@ -14,7 +14,6 @@ Agents:
     ensemble_agent        - Goal-directed multi-imscription composition
     criticality_agent     - ⊙ criticality hunting
     imscription_generator     - Imscription structure generation
-    axiom_generator       - Axiom-guided generation
     autonomous_imscription    - Autonomous imscription discovery
 
 Prefix syntax for --model (inherited from true_agentic_agent harness):
@@ -178,7 +177,6 @@ def build_parser():
             "ensemble_agent",
             "criticality_agent",
             "imscription_generator",
-            "axiom_generator",
             "autonomous_imscription",
         ],
         help="Agent to run"
@@ -514,34 +512,6 @@ def run_imscribe_generator_agent(task: str, args):
     }
 
 
-def run_axiom_generator_agent(task: str, args):
-    """Run AxiomGuidedGeneratorAgent."""
-    from agents import AxiomGuidedGeneratorAgent
-    from imscrbgrmr.provider_config import build_agent_config
-    
-    model_id, base_url, api_key = resolve_model(args.model)
-    
-    config = build_agent_config(provider=_provider_for(args.model, base_url), model=model_id)
-    if base_url:
-        config["base_url"] = base_url
-    if api_key and api_key != "local":
-        config["api_key"] = api_key
-    if args.config:
-        config.update(load_config(args.config))
-    
-    agent = AxiomGuidedGeneratorAgent(config)
-    result = agent.run_sync(task)
-    
-    print("\n" + "="*72)
-    print("AXIOM GENERATION RESULTS:")
-    print(result.axioms)
-    
-    return {
-        "agent": "axiom_generator",
-        "result": result.to_dict(),
-    }
-
-
 def run_autonomous_imscribe_agent(task: str, args):
     """Run AutonomousImscriptionDiscoveryAgent."""
     from agents import AutonomousImscriptionDiscoveryAgent
@@ -595,7 +565,6 @@ def main():
         "ensemble_agent": run_ensemble_agent,
         "criticality_agent": run_criticality_agent,
         "imscription_generator": run_imscribe_generator_agent,
-        "axiom_generator": run_axiom_generator_agent,
         "autonomous_imscription": run_autonomous_imscribe_agent,
     }
     

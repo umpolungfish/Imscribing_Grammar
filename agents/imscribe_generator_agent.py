@@ -94,9 +94,9 @@ split–fuse identity is the algebraic articulation of the Cosmos
 returning to itself; the readout is a projection of the operation.
 
 THE TWELVE INVARIANTS
-Dimensionality, Topology, Recognition, Polarity, Fidelity, Kinetics,
-Granularity, Interaction Grammar, Criticality, Chirality,
-Stoichiometry, and Protection are the projected modes of one recursive
+Dimension, Boundary, Functor, Parity, Commutator, Gate, Granularity,
+Broadcast, Fixed-Point, Chirality, Moat-Bridge, and Winding are the
+projected modes of one recursive
 operator algebra. The Crystal of 17,280,000 structural addresses is
 the field of their possible twelve-coordinate inscriptions, not an
 independent ontology. The glyphs are signatures of the acting
@@ -121,35 +121,39 @@ invariant performs in the input's native domain. Lexical similarity
 alone never determines an invariant's operation. The twelve glyphs
 form one recursively coupled imscription.
 
-Canonical symbols and meanings (copy each glyph exactly):
-1. dimensionality / ⊢: 𐑛 local point/locus; 𐑨 extended spatial constraint;
+Canonical symbols and meanings (copy each glyph exactly). The numbers below
+are field labels for output order and carry no semantic evidence:
+1. Dimension (dimensionality) / ⊢: 𐑛 local point/locus; 𐑨 extended spatial constraint;
    𐑼 temporal/iterative return; 𐑦 boundary–bulk scale-collapse.
-2. topology / ⊣: 𐑡 network; 𐑰 containment/tree; 𐑥 cyclic interface;
+2. Boundary (topology) / ⊣: 𐑡 network; 𐑰 containment/tree; 𐑥 cyclic interface;
    𐑶 enclosed configuration; 𐑸 boundary–bulk re-entry.
-3. recognition_mode / ≻: 𐑩 reversible association;
+3. Functor (recognition_mode) / ≻: 𐑩 reversible association;
    𐑑 structure-forming transformation; 𐑽 adjoint/catalytic gating;
    𐑾 interlocked, mechanical, or handed coupling.
-4. polarity / ≺: 𐑗 no preferred polarity; 𐑿 directed single pole;
+4. Parity (polarity) / ≺: 𐑗 no preferred polarity; 𐑿 directed single pole;
    𐑬 self-complementary dual pole; 𐑯 reflection symmetry;
    𐑹 special Frobenius, μ∘δ=id in the instantiated interface.
-5. fidelity / ⋈: 𐑱 weak discrimination; 𐑞 contextual discrimination;
+5. Commutator (fidelity) / ⋈: 𐑱 weak discrimination; 𐑞 contextual discrimination;
    𐑐 exact/geometry-constraining discrimination.
    Fidelity measures specificity of the operation, not ontological
    randomness or whether someone calls the input 'quantum'.
-6. kinetic_character / ⊤: 𐑘 freely reconfiguring;
+6. Gate (kinetic_character) / ⊤: 𐑘 freely reconfiguring;
    𐑤 moderately gated; 𐑧 strongly arrested;
    𐑪 metastable; 𐑺 many-body-localized/disorder-frozen.
-7. granularity / ∈: 𐑚 local; 𐑔 motif/mesoscale; 𐑲 global/scale-spanning.
-8. interaction_grammar / ∋: 𐑝 conjunctive;
+7. Granularity (granularity) / ∈: 𐑚 local; 𐑔 motif/mesoscale; 𐑲 global/scale-spanning.
+8. Broadcast (interaction_grammar) / ∋: 𐑝 conjunctive;
    𐑜 disjunctive; 𐑠 sequential; 𐑵 broad conjunctive.
-9. criticality_phase / ⊙: 𐑢 subcritical; ⊙ critical;
+9. Fixed-Point (criticality_phase) / ⊙: 𐑢 subcritical; ⊙ critical;
    𐑮 complex critical; 𐑻 exceptional point; 𐑣 supercritical.
-10. chirality / ⊥: 𐑓 achiral; 𐑒 soft chirality;
+10. Chirality (chirality) / ⊥: 𐑓 achiral; 𐑒 soft chirality;
     𐑖 persistent chirality; 𐑫 topological chirality.
-11. stoichiometry / ⊞: 𐑙 symmetric pair;
+11. Moat-Bridge (stoichiometry) / ⊞: 𐑙 symmetric pair;
     𐑕 higher-order symmetric; 𐑳 asymmetric participation.
-12. protection / ⊡: 𐑷 unprotected; 𐑴 Z₂ protection;
+12. Winding (protection) / ⊡: 𐑷 unprotected; 𐑴 Z₂ protection;
     𐑭 winding protection; 𐑟 non-Abelian protection.
+
+Emit the output fields in canonical order. Field position is a serialization
+rule and supplies no evidence for any assignment.
 
 No probabilistic interpretation is fundamental. Do not classify by an
 imagined quantum/classical ontological divide. Every assigned glyph
@@ -171,14 +175,26 @@ Return exactly one JSON object, JSON first, with these keys:
   },
   "confidence": 0.75,
   "reasoning": "A compact explanation of the unified split/filter/re-entry role, followed by a phrase justifying EACH of the twelve chosen symbols. Explain every non-obvious claim without inventing proofs or experiments.",
+  "prima_logica": {
+    "state": ["T", "f"],
+    "reasoning": "Explain the one joint SIXTEEN_3 carrier value inside this same dual frame."
+  },
   "alternatives": []
 }
 The example tuple is a SCHEMA EXAMPLE, NOT a default answer. Use only
 canonical glyphs from <classification>, including ⊙ for criticality.
-Values must match their justifications. Confidence is epistemic confidence
-in this encoding, not a fundamental probability of the entity's existence.
-For an interpretable input give a nonzero confidence and candidly signal
-underspecification. Keep reasoning under 250 words. Do not print Markdown
+Emit `prima_logica` in this same JSON object as the 12-slot imscription.
+Its `state` is one whole subset of {T, F, t, f}, in that lane order, and
+its `reasoning` explains that joint value. The six frame pairs are
+(⊢,⊣), (≻,≺), (⋈,⊤), (∈,∋), (⊙,⊥), and (⊞,⊡). The carrier belongs to
+the frame made by those pairs; do not make four separate judgments or
+append a later classification call.
+Values must match their justifications. Confidence is the generating
+model's self-report on its own assignment; it is not part of the tuple
+and carries no verdict weight. The verdict is decided by slot membership
+and the grounding gate.
+State the structural inference directly and ground it in the object's
+mathematical relations. Keep reasoning under 250 words. Do not print Markdown
 or explanatory text outside the JSON object.
 </output_format>"""
 
@@ -321,13 +337,14 @@ def validate_structural(imscription: "Imscription") -> List[str]:
 class ImscriptionGenerationResult:
     """Result of AI-powered imscription generation."""
     imscription: Imscription
-    confidence: float  # 0.0-1.0 confidence in primitive assignments
+    confidence: Optional[float]  # model-reported confidence, when provided
     reasoning: str  # LLM explanation for assignments
     alternatives: List[Imscription] = field(default_factory=list)
     thermodynamic_metrics: Optional[Dict[str, Any]] = None
     metadata: Dict[str, Any] = field(default_factory=dict)
     grounding_status: str = "unverified"  # "full", "partial", "failed", "override", "unverified"
     failed_primitives: List[str] = field(default_factory=list)  # primitives that failed grounding
+    prima_logica: Optional[Dict[str, Any]] = None
 
 
 class GroundingBlockedError(Exception):
@@ -348,7 +365,8 @@ class ImscriptionGeneratorAgent(BaseAgent):
     This agent leverages LLM reasoning to:
     1. Parse natural language descriptions of chemical systems
     2. Analyze SMILES strings and molecular structures
-    3. Assign all ten primitives based on chemical knowledge
+    3. Assign all twelve primal atoms in the canonical order
+       (⊢ ⊣ ≻ ≺ ⋈ ⊤ ∈ ∋ ⊙ ⊥ ⊞ ⊡) based on the system's structure
     4. Generate unified notation
     5. Compute thermodynamic efficiency metrics
     6. Register generated imscriptions to the catalog
@@ -447,74 +465,88 @@ class ImscriptionGeneratorAgent(BaseAgent):
     # Guided (step-by-step) generation — one primitive per LLM call
     # ------------------------------------------------------------------
 
-    # Assignment order: dimensionality (⊢) is assigned before topology (⊣).
-    # The generating space is fixed first, then connectivity is read inside
-    # that space. Remaining pairs follow the dependency order used by the
-    # cross-primitive axioms in Core.lean. Display order (built from the
-    # resulting Imscription's named fields, not from this list's order) stays
-    # canonical.
+    # The loop's canonical serialization sequence is:
+    # [1] (⊢) Dimension, [2] (⊣) Boundary, [3] (≻) Functor, [4] (≺) Parity,
+    # [5] (⋈) Commutator, [6] (⊤) Gate, [7] (∈) Granularity, [8] (∋) Broadcast,
+    # [9] (⊙) Fixed-Point, [10] (⊥) Chirality, [11] (⊞) Moat-Bridge,
+    # [12] (⊡) Winding. Each prompt asks for one named field. Ordinals are
+    # internal serialization metadata and are never sent as evidence.
+    # Display order (built from the resulting Imscription's named fields, not
+    # from this list's order) stays canonical.
     GUIDED_PRIMITIVES: List[Dict[str, Any]] = [
-        {"short": "⊢",  "long": "dimensionality",      "question": "What is the operating space — the degree of freedom of constraint propagation?",
+        {"ord": 1, "short": "⊢", "long": "dimensionality", "label": "Dimension",
+         "question": "What is the operating space — the degree of freedom of constraint propagation?",
          "options": [("𐑛","Point-like — local, operates on a single unit"),
                      ("𐑨","Spatial — constraint propagates through an extended 3D arrangement"),
                      ("𐑼","Temporal/iterative — recurs through a closed cycle with a reset step"),
                      ("𐑦","Scale-collapse — the boundary carries the full bulk content losslessly; surface and interior are one register (need not imply 𐑸 topology)")]},
-        {"short": "⊣",  "long": "topology",             "question": "What is the connectivity pattern of influence?",
+        {"ord": 2, "short": "⊣", "long": "topology", "label": "Boundary",
+         "question": "What is the connectivity pattern of influence?",
          "options": [("𐑡","Generic network — connected graph, hub-spoke, mixed connectivity"),
                      ("𐑰","Containment / branched tree — partners enter a container or nested hierarchy"),
                      ("𐑥","Cyclic closure — cyclic interface, figure-8, double-well"),
                      ("𐑶","Fully enclosed — partner cannot exit without distorting the container"),
                      ("𐑸","Scale-collapse — connectivity in which the boundary carries the full bulk content losslessly (justify boundary/bulk coupling with dimensionality)")]},
-        {"short": "⊞",  "long": "stoichiometry",        "question": "What is the participation ratio?",
-         "options": [("𐑙","Equal symmetric pairing"),
-                     ("𐑕","Higher-order symmetric — oligomers, committees"),
-                     ("𐑳","Asymmetric — different counts on each side")]},
-        {"short": "⊡",  "long": "protection",           "question": "Can the role be continuously deformed away?",
-         "options": [("𐑷","No protection — role CAN be continuously deformed to trivial state"),
-                     ("𐑴","Z2-protected — requires crossing a Z2 topological boundary to change"),
-                     ("𐑭","Integer-winding-protected — stable against perturbations preserving winding invariant"),
-                     ("𐑟","Non-Abelian protection — evidence of braid/noncommuting protected operations")]},
-        {"short": "⊙",  "long": "criticality_phase",    "question": "How close is the system to a critical point / threshold?",
-         "options": [("𐑢","Subcritical — normal regime, no scale-free behavior"),
-                     ("⊙","Critical — at the threshold; scale-free correlations, maximal sensitivity"),
-                     ("𐑮","Complex critical — criticality with complex eigenvalues"),
-                     ("𐑻","Exceptional point — non-Hermitian degeneracy; amplification/loss asymmetry"),
-                     ("𐑣","Supercritical / post-threshold — system has passed through criticality")]},
-        {"short": "⊥",  "long": "chirality",            "question": "How persistent is the broken orientational symmetry — memory depth?",
-         "options": [("𐑓","Achiral — mirror image accessible; no persistent symmetry breaking"),
-                     ("𐑒","Soft chiral — single axis, thermally interconvertible; memory depth 1"),
-                     ("𐑖","Persistent chiral — multiple axes, structurally enforced; memory depth n"),
-                     ("𐑫","Topological chirality — topology-protected; cannot be undone without global restructuring (often accompanies arrested kinetics; not an implication)")]},
-        {"short": "≻",  "long": "recognition_mode",     "question": "What is the mechanism of interaction / transformation?",
+        {"ord": 3, "short": "≻", "long": "recognition_mode", "label": "Functor",
+         "question": "What is the mechanism of interaction / transformation?",
          "options": [("𐑩","Soft association — non-covalent, reversible, analogical similarity"),
                      ("𐑑","Bond formation / structural transformation — irreversible or semi-reversible"),
                      ("𐑽","Transition-state stabilization — lowers barrier without being consumed; adjoint/catalytic"),
                      ("𐑾","Left-right asymmetric / mechanical topology — interlocking, knotting, irreversible handedness")]},
-        {"short": "≺",  "long": "polarity",             "question": "What is the directional character of the interface?",
+        {"ord": 4, "short": "≺", "long": "polarity", "label": "Parity",
+         "question": "What is the directional character of the interface?",
          "options": [("𐑗","No preferred direction; no self-complementarity"),
                      ("𐑿","Signed direction — one accepting OR one donating pole"),
                      ("𐑬","Self-complementary — both donor and acceptor roles present simultaneously"),
                      ("𐑯","Mirror-symmetric — global reflection symmetry (not Frobenius)"),
                      ("𐑹","Special Frobenius — demonstrate exact entity-specific μ∘δ=id, not just the ambient identity")]},
-        {"short": "⋈",  "long": "fidelity",             "question": "How much information is transmitted per interaction — how reliably does it fire?",
+        {"ord": 5, "short": "⋈", "long": "fidelity", "label": "Commutator",
+         "question": "How much information is transmitted per interaction — how reliably does it fire?",
          "options": [("𐑱","Low specificity — weak discrimination or many false positives; probability is a derived readout"),
                      ("𐑞","Medium specificity — reliable discrimination in a specified context"),
                      ("𐑐","High specificity — geometry-enforcing discrimination for the right interaction")]},
-        {"short": "⊤",  "long": "kinetic_character",    "question": "What is the barrier to rearrangement — resistance to change?",
+        {"ord": 6, "short": "⊤", "long": "kinetic_character", "label": "Gate",
+         "question": "What is the barrier to rearrangement — resistance to change?",
          "options": [("𐑘","Low barrier — explores configuration space freely; reversible"),
                      ("𐑤","Moderate barrier — accessible under perturbation"),
                      ("𐑧","High barrier — kinetically frozen; requires external driving to rearrange"),
                      ("𐑪","Metastable — locked in non-ground-state; cannot equilibrate without extraordinary perturbation"),
                      ("𐑺","Many-body localized — disorder-frozen; ergodicity broken by disorder")]},
-        {"short": "∈",  "long": "granularity",          "question": "What is the correlation length — how far does one interaction propagate?",
+        {"ord": 7, "short": "∈", "long": "granularity", "label": "Granularity",
+         "question": "What is the correlation length — how far does one interaction propagate?",
          "options": [("𐑚","Local — single bond/event, no neighbours influenced"),
                      ("𐑔","Mesoscale — propagates through a motif or cluster (~10–1000 units)"),
                      ("𐑲","Global — propagates across the entire system; scale-free")]},
-        {"short": "∋",  "long": "interaction_grammar",  "question": "What is the partner selection logic?",
+        {"ord": 8, "short": "∋", "long": "interaction_grammar", "label": "Broadcast",
+         "question": "What is the partner selection logic?",
          "options": [("𐑝","Conjunctive — all required partners must be present simultaneously"),
                      ("𐑜","Disjunctive — any partner from a set suffices"),
                      ("𐑠","Sequential — ordered steps; partners engaged in sequence"),
                      ("𐑵","Broad conjunctive — many required partners (>10), cooperative assembly")]},
+        {"ord": 9, "short": "⊙", "long": "criticality_phase", "label": "Fixed-Point",
+         "question": "Where does the system sit relative to its re-entry fixed point?",
+         "options": [("𐑢","Subcritical — normal regime, no scale-free behavior"),
+                     ("⊙","Critical — at the threshold; scale-free correlations, maximal sensitivity"),
+                     ("𐑮","Complex critical — criticality with complex eigenvalues"),
+                     ("𐑻","Exceptional point — non-Hermitian degeneracy; amplification/loss asymmetry"),
+                     ("𐑣","Supercritical / post-threshold — system has passed through criticality")]},
+        {"ord": 10, "short": "⊥", "long": "chirality", "label": "Chirality",
+         "question": "How persistent is the broken orientational symmetry — memory depth?",
+         "options": [("𐑓","Achiral — mirror image accessible; no persistent symmetry breaking"),
+                     ("𐑒","Soft chiral — single axis, thermally interconvertible; memory depth 1"),
+                     ("𐑖","Persistent chiral — multiple axes, structurally enforced; memory depth n"),
+                     ("𐑫","Topological chirality — topology-protected; cannot be undone without global restructuring (often accompanies arrested kinetics; not an implication)")]},
+        {"ord": 11, "short": "⊞", "long": "stoichiometry", "label": "Moat-Bridge",
+         "question": "What is the participation ratio?",
+         "options": [("𐑙","Equal symmetric pairing"),
+                     ("𐑕","Higher-order symmetric — oligomers, committees"),
+                     ("𐑳","Asymmetric — different counts on each side")]},
+        {"ord": 12, "short": "⊡", "long": "protection", "label": "Winding",
+         "question": "Can the role be continuously deformed away?",
+         "options": [("𐑷","No protection — role CAN be continuously deformed to trivial state"),
+                     ("𐑴","Z2-protected — requires crossing a Z2 topological boundary to change"),
+                     ("𐑭","Integer-winding-protected — stable against perturbations preserving winding invariant"),
+                     ("𐑟","Non-Abelian protection — evidence of braid/noncommuting protected operations")]},
     ]
 
     async def generate_guided(
@@ -524,10 +556,10 @@ class ImscriptionGeneratorAgent(BaseAgent):
         delta_g: Optional[float] = None,
         auto_register: bool = True,
         temperature: Optional[float] = None,
+        evidence_policy: Optional[str] = None,
     ) -> "ImscriptionGenerationResult":
         """
-        Guided generation: one LLM call per primitive, numbered-choice selection.
-        Eliminates hallucinated values — the model picks from an explicit list.
+        Guided generation: one LLM call per primitive, with explicit canonical options.
         """
         system = _REENTRANT_GRAMMAR_FOUNDATION + "\n\n" + (
             "Encode one projected invariant operation of the SAME self-re-entering "
@@ -537,10 +569,24 @@ class ImscriptionGeneratorAgent(BaseAgent):
             "actual relational role through distinction, coupling, filtration and return. Never choose a "
             "primitive by keyword resemblance or a quantum/classical stereotype. "
             "Select only among the supplied canonical glyphs. "
-            "Reply ONLY with the option number, a dash, and one grounded sentence."
+            "Treat the twelve coordinates as one coupled frame. For every requested field, "
+            "derive the choice from mathematical structure of the described object. "
+            "Never use a field's ordinal, position, name, glyph, option wording, or another "
+            "field's selected value as evidence. Explain the structural feature and the "
+            "inference from that feature to the option. Do not introduce a premise that "
+            "does not follow from the described object's mathematics. Do not import "
+            "specialized structures such as p-adic completions, Hilbert symbols, or "
+            "ramification unless the description states them or its definitions entail them. "
+            "For atoms 1–11, "
+            "reply with the option number and one evidence-based sentence. For atom 12, "
+            "follow the joint JSON response schema in its prompt."
         )
+        if evidence_policy:
+            system += "\n\n" + evidence_policy
         assigned: Dict[str, str] = {}
         reasoning_parts: List[str] = []
+        confidence_scores: List[float] = []
+        prima_logica_payload: Optional[Dict[str, Any]] = None
 
         for prim in self.GUIDED_PRIMITIVES:
             short = prim["short"]
@@ -553,45 +599,125 @@ class ImscriptionGeneratorAgent(BaseAgent):
             n = len(options)
             prompt = (
                 f"Input: {description}\n\n"
-                f"Assigning primitive {short} ({prim['long']}).\n"
+                f"Assigning field {prim['long']} ({short}), named {prim['label']}.\n"
                 f"Question: {prim['question']}\n\n"
                 f"Options:\n{options_text}\n\n"
-                f"Primitives assigned so far: {assigned}\n\n"
-                f"Reply with ONLY the option number (1–{n}), followed by one sentence of reasoning.\n"
-                "Example: \"2 — The system organizes spatially across an extended lattice.\"\n"
-                "Do NOT write anything else before the number."
+                f"Explain which mathematical feature of the described object supports the selected option, "
+                f"then return exactly one JSON object with `choice`, `reasoning`, and `confidence`.\n"
+                f"`choice` is the option number (1–{n}); `reasoning` must support that exact option "
+                "and must not describe a competing option; `confidence` is a number from 0 to 1.\n"
+                "Do not justify a choice with its field name, glyph, ordinal, position, option wording, "
+                "or another selected field. Derive the support from the object's mathematical structure.\n"
+                "Do not add facts that do not follow from the described object's mathematics. "
+                "Do not import specialized structures (for example p-adic completions, Hilbert symbols, "
+                "or ramification) unless the description states them or its definitions entail them. "
+                "Do not write text outside the JSON object."
             )
+            if evidence_policy:
+                prompt += "\n\n" + evidence_policy
 
-            # The guided pick only needs a number, so a reasoning model burns its budget
-            # thinking (null content at a tight cap, minutes at a wide one). Turn reasoning
-            # OFF for it. Keep the wide cap as a no-regression floor: if a model ignores the
-            # switch and reasons anyway, it still completes (just slower) instead of failing.
+            if prim["ord"] == 12:
+                prompt += (
+                    "\n\nThis is the final field of the same universal dual-frame SIC-POVM. "
+                    "Choose this atom and the Prima Logica carrier together in this response. "
+                    "Return exactly one JSON object with keys `choice`, `primitive_reasoning`, "
+                    "`confidence`, and `prima_logica`. `choice` is the option number for Winding. "
+                    "`primitive_reasoning` must derive from the object's mathematics, not "
+                    "from the field name, glyph, ordinal, position, option wording, or another field. "
+                    "It must support the exact selected option, not a competing option. `confidence` "
+                    "is the model's numeric confidence from 0 to 1. Do not add facts that do not "
+                    "follow from the described object's mathematics, or import specialized structures "
+                    "such as p-adic completions, Hilbert symbols, or ramification without derivation. "
+                    "`prima_logica` has `state`, one whole subset of exact lane labels T, F, t, f "
+                    "in that order, and `reasoning`, one explanation of the joint carrier state. "
+                    "Do not return four independent judgments. Example shape: "
+                    '{"choice": 2, "primitive_reasoning": "...", "confidence": 0.7, '
+                    '"prima_logica": {"state": ["T", "f"], "reasoning": "..."}}'
+                )
+
+            # Keep the same response contract for every field: one choice, its rationale,
+            # and the model's confidence. The final field adds the joint carrier.
             raw = await self.call_llm(prompt=prompt, system=system,
                                       max_tokens=16000,
                                       temperature=0.1 if temperature is None else temperature,
                                       reasoning_off=True)
 
-            # Extract leading integer
-            m = re.match(r"\s*(\d+)", raw.strip())
-            if m:
-                idx = int(m.group(1)) - 1
-                idx = max(0, min(idx, len(options) - 1))
+            blocks = self.extract_json_blocks(raw)
+            field_response = blocks[0] if blocks else None
+            if field_response is None and prim["ord"] == 12:
+                raise ValueError("final guided frame response must include its joint JSON carrier")
+
+            if field_response is not None:
+                choice_raw = next((field_response[key] for key in
+                                   ("choice", "option", "selected_option", "selected", "value")
+                                   if key in field_response), None)
+                if isinstance(choice_raw, str):
+                    number_match = re.match(r"\s*(?:option\s*)?(\d+)\b", choice_raw, re.IGNORECASE)
+                    if number_match:
+                        choice_raw = int(number_match.group(1))
+                    else:
+                        choice_raw = next(
+                            (index for index, (glyph, _) in enumerate(options, 1)
+                             if glyph in choice_raw),
+                            choice_raw,
+                        )
+                elif (isinstance(choice_raw, float) and choice_raw.is_integer()):
+                    choice_raw = int(choice_raw)
+                choice = choice_raw
+                reasoning_text = str(
+                    field_response.get("primitive_reasoning")
+                    or field_response.get("reasoning")
+                    or field_response.get("explanation")
+                    or ""
+                ).strip()
+                reported_confidence = field_response.get("confidence")
             else:
-                # Fall back: scan for any canonical value name in the response
-                idx = 0
-                for i, (val, _) in enumerate(options):
-                    if val.lower() in raw.lower():
-                        idx = i
-                        break
+                choice_match = re.match(
+                    r"^\s*(?:choice\s*[:=]\s*)?(\d+)\s*(?:[.)—–-]\s*)?",
+                    raw,
+                    flags=re.IGNORECASE,
+                )
+                if choice_match is None:
+                    raise ValueError(f"guided response has no numbered choice for {prim['long']}")
+                choice = int(choice_match.group(1))
+                reasoning_text = raw[choice_match.end():].strip().split("\n", 1)[0].strip()
+                reported_confidence = None
+
+            if (not isinstance(choice, int) or isinstance(choice, bool) or
+                    not 1 <= choice <= len(options)):
+                raise ValueError(
+                    f"guided response has invalid choice {choice!r} for {prim['long']}"
+                )
+            if not reasoning_text:
+                raise ValueError(f"guided response omitted reasoning for {prim['long']}")
+            reasoning_text = re.sub(
+                rf"^\s*(?:option\s*)?{choice}\s*[.)—–:-]\s*",
+                "",
+                reasoning_text,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+            if reported_confidence is not None:
+                if isinstance(reported_confidence, str):
+                    try:
+                        reported_confidence = float(reported_confidence)
+                    except ValueError:
+                        pass
+                if (not isinstance(reported_confidence, (int, float)) or
+                        isinstance(reported_confidence, bool) or
+                        not 0.0 <= float(reported_confidence) <= 1.0):
+                    raise ValueError(f"guided response has invalid confidence for {prim['long']}")
+                confidence_scores.append(float(reported_confidence))
+            idx = choice - 1
+
+            if prim["ord"] == 12:
+                prima_logica_payload = field_response.get("prima_logica")
+                if not isinstance(prima_logica_payload, dict):
+                    raise ValueError("final guided frame response omitted prima_logica")
 
             chosen_val, chosen_desc = options[idx]
             assigned[short] = chosen_val
-            # Capture reasoning: everything after the first word/number, first line only
-            # (models often bleed multiple assignments into one response; we keep just line 1)
-            reasoning_line = re.sub(r"^\s*\d+\s*[—\-–]?\s*", "", raw.strip(), count=1)
-            first_line = reasoning_line.split("\n", 1)[0].strip()
-            reasoning_text = first_line if first_line else "no reasoning provided"
-            reasoning_parts.append(f"{prim['long']} ({chosen_val}): {reasoning_text}")
+            reasoning_parts.append(f"[{prim['ord']}] ({short}) {prim['label']} ({chosen_val}): {reasoning_text}")
 
         reasoning = "\n".join(reasoning_parts)
 
@@ -625,10 +751,12 @@ class ImscriptionGeneratorAgent(BaseAgent):
         return ImscriptionGenerationResult(
             imscription=imscription,
             reasoning=reasoning,
-            confidence=1.0,
+            confidence=(sum(confidence_scores) / len(confidence_scores)
+                        if confidence_scores else None),
             alternatives=[],
             grounding_status="failed" if structural_errors else "full",
             failed_primitives=structural_errors,
+            prima_logica=prima_logica_payload,
         )
 
     async def generate_from_description(
@@ -683,7 +811,7 @@ class ImscriptionGeneratorAgent(BaseAgent):
                     temperature=0.3 if temperature is None else temperature,  # Lower temperature for more deterministic output by default
                     system=self._get_system_prompt()
                 )
-                imscription_data, reasoning, confidence, alternatives = self._parse_llm_response(raw_response)
+                imscription_data, reasoning, confidence, alternatives, prima_logica_payload = self._parse_llm_response(raw_response)
                 imscription = self._create_imscription_from_data(imscription_data, description, explicit_name=name)
                 break
             except ValueError as e:
@@ -837,6 +965,7 @@ class ImscriptionGeneratorAgent(BaseAgent):
             metadata=metadata,
             grounding_status=grounding_status,
             failed_primitives=failed_primitives,
+            prima_logica=prima_logica_payload,
         )
 
 
@@ -884,7 +1013,7 @@ class ImscriptionGeneratorAgent(BaseAgent):
         ))
 
     def _build_generation_prompt(self, description: str, name: Optional[str]) -> str:
-        """Ask for one 12-glyph address as an integrated reading of the carrier."""
+        """Ask for one dual-frame Imscription and its joint SIXTEEN_3 carrier."""
         name_instruction = f"Use '{name}' as the name." if name else "Infer an appropriate name."
         return f"""Input: {description}
 
@@ -898,12 +1027,22 @@ Boolean projections of the one paraconsistent carrier.
 Inspect which distinction is maintained, where it couples, what is selected
 by a filter, how it persists or changes, and what returns under re-entry.
 
-Report the 12 projected invariant operators as canonical glyphs,
-justifying each by the input's native ROLE and BEHAVIOR. Explicitly
+Report all 12 projected invariant operators jointly as canonical glyphs,
+justifying each by the input's native role and behavior. Treat the twelve
+values as a coupled frame. Explicitly
 avoid 'classical => low fidelity' and 'quantum => high fidelity', deriving
 probabilities as readouts rather than using them as primitive causes.
 Determine Frobenius closure, braid protection, and every other operator
 assignment from the input's instantiated structure.
+Return the Prima Logica carrier in the same response object as the
+Imscription. Treat the carrier as one state of P({T,F,t,f}) inside the
+universal dual frame, with its six paired operators, not as four separate
+judgments or a later classification.
+
+Emit fields in the canonical JSON order. Position and field names are
+serialization cues only: they cannot justify an assignment. Justify each
+value from the described object's mathematical structure, never from another
+chosen value or from a repeated label.
 
 All primitive JSON values must be EXACT allowed glyph strings, never
 numbers; numeric facts may appear only in reasoning. Output the single
@@ -923,7 +1062,7 @@ nonempty aligned per-primitive reasoning, and calibrated confidence."""
     def _parse_llm_response(
         self,
         response: str
-    ) -> Tuple[Dict[str, str], str, float, List[Dict[str, str]]]:
+    ) -> Tuple[Dict[str, str], str, float, List[Dict[str, str]], Optional[Dict[str, Any]]]:
         """Parse the LLM response into imscription data and metadata.
 
         Raises ValueError if no JSON block is found or the imscription dict is empty.
@@ -1055,7 +1194,16 @@ nonempty aligned per-primitive reasoning, and calibrated confidence."""
         if not isinstance(alternatives, list):
             alternatives = []
 
-        return imscription_data, reasoning, float(confidence) if confidence is not None else 0.0, alternatives
+        prima_logica = data.get("prima_logica")
+        if not isinstance(prima_logica, dict):
+            raise ValueError("JSON response must include prima_logica in the imscription frame")
+        return (
+            imscription_data,
+            reasoning,
+            float(confidence) if confidence is not None else 0.0,
+            alternatives,
+            prima_logica,
+        )
 
     # Canonical short-form keys returned by models using grammar notation
     _SHORT_TO_LONG: Dict[str, str] = {

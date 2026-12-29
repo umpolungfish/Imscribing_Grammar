@@ -232,21 +232,17 @@ class IGTool:
     @staticmethod
     def generate(description: str,
                  name: Optional[str] = None,
-                 axiom_guided: bool = True,
                  delta_g: Optional[float] = None,
                  provider: Optional[str] = None,
                  model: Optional[str] = None) -> ToolResponse:
         """
         Generate a imscription from a natural-language description via imscribe CLI.
-        Uses --axiom-guided by default so the LLM proposal is immediately
-        validated and re-proposed until all axioms pass.
+        Uses the guided generator exposed by the imscribe CLI.
         provider and model are forwarded to the underlying imscribe generate command.
         """
         args = ["generate", description]
         if name:
             args += ["--name", name]
-        if axiom_guided:
-            args.append("--axiom-guided")
         if delta_g is not None:
             args += ["--delta-g", str(delta_g)]
         if provider:
@@ -359,7 +355,6 @@ IG_TOOL_SCHEMA = {
                 "limit":       {"type": "integer", "description": "Max analogies to return (default 5)."},
                 "max_hops":    {"type": "integer", "description": "Max HotSwap hops (default 6)."},
                 "delta_g":     {"type": "number",  "description": "ΔG (kJ/mol) for generate."},
-                "axiom_guided":{"type": "boolean", "description": "Enforce axioms during generate (default true)."},
                 "provider":    {"type": "string",  "description": "LLM provider for generate (e.g. 'anthropic', 'deepseek')."},
                 "model":       {"type": "string",  "description": "Model ID for generate (overrides provider default)."},
             },

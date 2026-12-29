@@ -363,9 +363,6 @@ def _imscribe_ob3ect_bridge_emit(args: Dict[str, Any]) -> str:
     elif args.get("guided") is True:
         argv.append("--guided")
 
-    if args.get("axiom_guided"):
-        argv.append("--axiom-guided")
-
     if args.get("temperature") is not None:
         argv += ["--temperature", str(args["temperature"])]
 
@@ -518,10 +515,6 @@ _IMSCRIBE_OB3ECT_BRIDGE_SCHEMA = {
                 "guided": {
                     "type": "boolean",
                     "description": "Guided imscription generation (default true).",
-                },
-                "axiom_guided": {
-                    "type": "boolean",
-                    "description": "Validate against composition axioms.",
                 },
                 "temperature": {
                     "type": "number",

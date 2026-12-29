@@ -6,7 +6,6 @@ Architecture:
   - paraconsistent.py         → B4 dialetheic engine (ParaVM, Belnap FOUR)
   - example_agent.py          → Framework BaseAgent examples
   - imscribe_generator_agent.py   → Universal imscription from descriptions
-  - axiom_guided_generator.py     → Axiom-validated imscription generation
   - perturbation_design_agent.py  → Primitive Jacobian interpretation
   - criticality_hunting_agent.py  → Automated ⊙ hunting
   - ensemble_design_agent.py      → Goal-directed multi-imscription composition
@@ -31,7 +30,6 @@ from .example_agent import ResearchAgent, AnalysisAgent
 
 # Imscription generators
 from .imscribe_generator_agent import ImscriptionGeneratorAgent, ImscriptionGenerationResult
-from .axiom_guided_generator import AxiomGuidedGeneratorAgent, AxiomGuidedResult
 
 # Optional: Aider code agent
 try:
@@ -65,9 +63,6 @@ __all__ = [
     # Imscription generator
     "ImscriptionGeneratorAgent",
     "ImscriptionGenerationResult",
-    # Axiom-guided generator
-    "AxiomGuidedGeneratorAgent",
-    "AxiomGuidedResult",
     # Aider code agent (optional)
     "AiderCodeAgent",
     # Protocol-layer agents (v0.3.0+)

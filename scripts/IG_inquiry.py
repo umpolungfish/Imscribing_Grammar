@@ -939,7 +939,7 @@ _TOOLS_OPENAI = [
                 "properties": {
                     "text": {"type": "string", "description": "The insight statement"},
                     "plane": {"type": "string", "enum": ["TOPO", "DIAPH", "ONTO"]},
-                    "confidence": {"type": "string", "enum": ["high", "medium", "speculative"]},
+                    "confidence": {"type": "string", "enum": ["high", "medium"]},
                     "systems": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -1345,7 +1345,7 @@ _TOOLS_OPENAI = [
                 "structural analysis) that a specific set of primitive promotions from baseline "
                 "reliably produces a named behavior. The KB persists across sessions — future "
                 "predict_from_promotions calls will draw on these registered patterns. "
-                "Do NOT register speculatively; only register when the promotion→behavior link "
+                "Register only when the promotion→behavior link "
                 "is structurally well-grounded by the grammar."
             ),
             "parameters": {
@@ -2315,7 +2315,7 @@ def _build_system_prompt(catalog: "SessionCatalog") -> str:
 class Insight:
     text: str
     plane: str          # TOPO / DIAPH / ONTO
-    confidence: str     # high / medium / speculative
+    confidence: str     # high / medium
     iteration: int
     id: str = field(default="")
     translation: Optional[Dict[str, Any]] = field(default=None)
@@ -6605,7 +6605,7 @@ class IGInquiryLoop:
             self._log(f"  [bold green]Library:[/bold green] {n_new} new insight(s) added ([dim]{len(self._insight_library.all())} total[/dim])")
 
     _PLANE_COLORS = {"TOPO": "blue", "DIAPH": "yellow", "ONTO": "magenta"}
-    _CONF_COLORS  = {"high": "green", "medium": "yellow", "speculative": "dim", "low": "dim"}
+    _CONF_COLORS  = {"high": "green", "medium": "yellow", "low": "dim"}
 
     def _print_summary(self):
         self._log(f"\n[bold bright_cyan]{'='*72}[/bold bright_cyan]")

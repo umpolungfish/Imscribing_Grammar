@@ -235,7 +235,7 @@ class CatalogEntry:
         override_reason: Human-provided justification for grounding override
         registered_by: Model provider that generated it (e.g., "anthropic", "qwen")
         registered_at: Registration timestamp
-        domain: Imscription domain (molecular, supramolecular, temporal, speculative, quantum)
+        domain: Imscription domain (molecular, supramolecular, temporal, quantum)
     """
     imscription: Imscription
     grounding_status: str = "unverified"  # full, partial, override, unverified, flagged_for_review
@@ -243,7 +243,7 @@ class CatalogEntry:
     override_reason: Optional[str] = None
     registered_by: str = "unknown"
     registered_at: datetime = field(default_factory=datetime.now)
-    domain: str = "molecular"  # molecular, supramolecular, temporal, hybrid, speculative, quantum
+    domain: str = "molecular"  # molecular, supramolecular, temporal, hybrid, quantum
     excluded_from_analogies: bool = False  # Audit: exclude from analogy searches when flagged
     flagged_by: Optional[str] = None  # Audit pass that flagged this entry (e.g. "audit_pass_1")
 
@@ -365,7 +365,7 @@ class ImscriptionCatalog:
                                (requires override_reason)
             override_reason: Human-provided justification for override (logged to audit trail)
             registered_by: Model provider that generated it (e.g., "anthropic", "qwen")
-            domain: Imscription domain (molecular, supramolecular, temporal, speculative, quantum)
+            domain: Imscription domain (molecular, supramolecular, temporal, quantum)
             
         Raises:
             GroundingValidationError: If strict_grounding=True and grounding failures exist
@@ -969,7 +969,7 @@ def get_validation_tier(imscription: "Imscription") -> str:
         "primary"  — Molecular / supramolecular domain. Full experimental
                      grounding available (ΔG, crystal structure, NMR/DFT).
                      Primary validation anchor for the framework.
-        "extended" — Cross-domain or speculative encoding. Phase 1 or
+        "extended" — Cross-domain encoding. Phase 1 or
                      analogue grounding only. Same formalism, thinner ground.
 
     The tier is read from ``imscription.metadata["validation_tier"]`` if set.

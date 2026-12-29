@@ -920,6 +920,7 @@ def _register_to_json_catalog(
     catalog_path: Optional[Path] = None,
     model: str = "",
     provider: str = "",
+    prima_logica: Optional[Dict] = None,
 ) -> None:
     """Check IG_catalog.json for conflicts and write the resolved entry."""
     if no_register:
@@ -1004,6 +1005,8 @@ def _register_to_json_catalog(
         existing_desc = existing_entry.get("description", "") if existing_entry else ""
         new_entry: Dict = {"name": name, "description": existing_desc or description}
         new_entry.update(proposed)
+        if prima_logica is not None:
+            new_entry["prima_logica"] = prima_logica
         disk_entries[name] = new_entry
         try:
             from .registry import write_canonical_catalog
@@ -1016,6 +1019,8 @@ def _register_to_json_catalog(
     # New name — write directly to catalog
     new_entry: Dict = {"name": name, "description": description}
     new_entry.update(proposed)
+    if prima_logica is not None:
+        new_entry["prima_logica"] = prima_logica
     disk_entries[name] = new_entry
     try:
         from .registry import write_canonical_catalog
@@ -1037,11 +1042,9 @@ def _register_to_json_catalog(
 @click.option("--no-register", is_flag=True, help="Do not auto-register to catalog.")
 @click.option("--output", "-o", type=click.Path(), help="Save result to file.")
 @click.option("--config-file", "-c", type=click.Path(exists=True), default=None, help="Path to provider config YAML (default: provider_defaults.yaml).")
-@click.option("--axiom-guided", "-a", is_flag=True, help="Use axiom-guided generation (validates against composition axioms).")
-@click.option("--speculative", is_flag=True, help="Register imscription in the 'speculative' domain (non-canonical or hypothetical systems).")
 @click.option("--guided/--no-guided", default=True, help="Step-by-step guided generation (default ON): assigns one primitive at a time with numbered canonical choices, eliminating hallucinated values. Use --no-guided to revert to single-shot generation.")
 @click.option("--context", type=click.Path(exists=True, dir_okay=False), default=None, help="Path to a text/markdown file whose content is prepended to DESCRIPTION as background the model reasons over (e.g. a geometry context sheet).")
-@click.option("--temp", "-t", "temperature", type=float, default=None, help="Sampling temperature for the generation call(s). Overrides the mode's built-in default (0.1 per-primitive for --guided, 0.3 for single-shot and --axiom-guided).")
+@click.option("--temp", "-t", "temperature", type=float, default=None, help="Sampling temperature for the generation call(s). Overrides the mode's built-in default (0.1 per-primitive for --guided, 0.3 for single-shot).")
 def generate(
     description: str,
     name: Optional[str],
@@ -1050,14 +1053,13 @@ def generate(
     no_register: bool,
     output: Optional[str],
     config_file: Optional[str],
-    axiom_guided: bool,
-    speculative: bool,
     guided: bool,
     context: Optional[str],
     temperature: Optional[float],
 ):
     """
-    Encode any self-organizing system as a 12-primitive structural coordinate.
+    Encode a system as its 12-primitive address and a joint SIXTEEN_3 carrier
+    realization with an append-only Prima Logica walk.
 
     DESCRIPTION can be anything with identifiable structure: a molecule, a
     particle physics process, a mythological archetype, a mathematical object,
@@ -1068,8 +1070,6 @@ def generate(
 
     Options:
         --guided          One primitive at a time; numbered canonical choices eliminate hallucinated values.
-        --axiom-guided    Validates assignments against the 4 cross-primitive axioms.
-        --speculative     Register in the 'speculative' domain.
         --delta-g         Thermodynamic free energy for physical/chemical systems (kJ/mol).
 
     Examples:
@@ -1108,7 +1108,7 @@ def generate(
             # front of `description`; derive the default name from the entity
             # BEFORE prefixing, or the auto-namer picks up "Background_context"
             # instead of the thing actually being imscribed.
-            from agents.axiom_guided_generator import _desc_slug
+            from agents.imscribe_generator_agent import _desc_slug
             name = _desc_slug(description)
         context_text = Path(context).read_text(encoding="utf-8").strip()
         description = (
@@ -1128,13 +1128,8 @@ def generate(
         if _cli_root not in sys.path:
             sys.path.insert(0, _cli_root)
 
-        # Import appropriate agent based on --axiom-guided flag
-        if axiom_guided:
-            from agents.axiom_guided_generator import AxiomGuidedGeneratorAgent as AgentClass
-            console.print("[cyan]Using AXIOM-GUIDED generation (validates 5 composition axioms)...[/cyan]")
-        else:
-            from agents.imscribe_generator_agent import ImscriptionGeneratorAgent as AgentClass
-            console.print("[cyan]Generating imscription from description...[/cyan]")
+        from agents.imscribe_generator_agent import ImscriptionGeneratorAgent as AgentClass
+        console.print("[cyan]Generating imscription from description...[/cyan]")
         
         # Load provider configuration
         config_path = Path(config_file) if config_file else None
@@ -1179,28 +1174,9 @@ def generate(
 
         # CLI always handles JSON-catalog registration with conflict resolution.
         # Agent auto-register writes only to in-memory global_catalog (legacy path).
-        use_cli_register = speculative and not no_register
-        agent_auto_register = not no_register and not use_cli_register
+        agent_auto_register = not no_register
 
-        if axiom_guided:
-            # Axiom-guided generation
-            result = asyncio.run(
-                agent.generate_validated_imscription(
-                    description,
-                    name=name,
-                    auto_register=agent_auto_register,
-                    temperature=temperature,
-                )
-            )
-
-            # Display axiom validation results
-            if result.axiom_report.get("all_satisfied", False):
-                console.print(Panel(f"[bold green]Axiom-Guided Generation SUCCESS![/bold green]\nAll 5 composition axioms satisfied in {result.iterations} iteration(s)",
-                                    title="Generation Result"))
-            else:
-                console.print(Panel(f"[bold yellow]Axiom-Guided Generation PARTIAL[/bold yellow]\n{result.axiom_report.get('violations', 0)} axiom violation(s) after {result.iterations} iteration(s)",
-                                    title="Generation Result"))
-        elif guided:
+        if guided:
             # Guided generation: one primitive at a time, numbered canonical choices
             result = asyncio.run(
                 agent.generate_guided(
@@ -1227,17 +1203,16 @@ def generate(
             console.print(Panel(f"[bold green]Imscription Generated Successfully![/bold green]",
                                 title="Generation Result"))
 
-        # CLI-level registration
-        if use_cli_register:
-            try:
-                global_catalog.register(
-                    result.imscription,
-                    registered_by=provider or "cli",
-                    domain="speculative",
-                )
-            except Exception as e:
-                console.print(f"[red]✗ Registration blocked: {e}[/red]")
-                sys.exit(1)
+        # The single generation response carries the whole SIXTEEN_3 state
+        # inside the same universal dual-frame imscription. Build its six
+        # paired readings and append-only information walk without another
+        # classification call.
+        if result.prima_logica is not None:
+            from imscrbgrmr.prima_logica import build_prima_logica_frame
+            result.prima_logica = build_prima_logica_frame(
+                result.imscription, result.prima_logica
+            )
+            result.imscription.metadata["prima_logica"] = result.prima_logica
 
         # Imscription details table
         table = Table(title=f"Imscription: {result.imscription.name}")
@@ -1280,7 +1255,23 @@ def generate(
 
         console.print(table)
         console.print(f"\n[bold]Unified Notation:[/bold] {result.imscription.to_notation()}")
-        console.print(f"[bold]Confidence:[/bold] {result.confidence:.1%}")
+        if result.prima_logica is not None:
+            console.print(
+                "[bold]Prima Logica frame carrier:[/bold] "
+                + "{" + ", ".join(result.prima_logica["state"]) + "}"
+            )
+            console.print(
+                "[bold]Append-only information walk:[/bold] "
+                + f"{len(result.prima_logica['process']['history'])} frames, "
+                + f"final {{{', '.join(result.prima_logica['process']['final'])}}}"
+            )
+        else:
+            console.print("[yellow]Prima Logica frame carrier unavailable for fallback generation.[/yellow]")
+        confidence_text = (
+            f"{result.confidence:.1%}"
+            if result.confidence is not None else "not reported"
+        )
+        console.print(f"[bold]Confidence:[/bold] {confidence_text}")
 
         # Reasoning
         from agents.imscribe_generator_agent import strip_tool_call_tags
@@ -1289,19 +1280,6 @@ def generate(
         
         # Grounding validation results (if extracted)
 
-        # Axiom validation report (for axiom-guided generation)
-        if axiom_guided and hasattr(result, 'axiom_report'):
-            console.print(f"\n[bold]Axiom Validation Report:[/bold]")
-            axiom_report = result.axiom_report
-            console.print(f"  Axioms Tested: {axiom_report.get('num_axioms_tested', 0)}")
-            console.print(f"  Violations: {axiom_report.get('violations', 0)}")
-            console.print(f"  All Satisfied: {axiom_report.get('all_satisfied', False)}")
-
-            if result.warnings:
-                console.print(f"\n[bold yellow]Warnings:[/bold yellow]")
-                for warning in result.warnings:
-                    console.print(f"  ⚠ {warning}")
-        
         # Adversarial axiom validation (NEW)
         
         # Thermodynamic metrics
@@ -1325,6 +1303,7 @@ def generate(
             no_register=no_register,
             model=agent_config.get("model", ""),
             provider=provider or "",
+            prima_logica=result.prima_logica,
         )
 
         # Save to file if requested
@@ -1332,6 +1311,7 @@ def generate(
             output_path = Path(output)
             output_data = {
                 "imscription": result.imscription.to_dict(),
+                "prima_logica": result.prima_logica,
                 "confidence": result.confidence,
                 "reasoning": result.reasoning,
                 "thermodynamic_metrics": result.thermodynamic_metrics,
@@ -1685,7 +1665,7 @@ def run(agent_arg, provider, model, agent_opt, desc, delta_g, output):
 
         # ── Agent dispatch ────────────────────────────────────────────────────
         GENERATION_AGENTS = {
-            "ImscriptionGeneratorAgent", "AxiomGuidedGeneratorAgent",
+            "ImscriptionGeneratorAgent",
         }
         PROTOCOL_AGENTS = {
             "PerturbationDesignAgent", "EnsembleDesignAgent",
@@ -1743,29 +1723,6 @@ def run(agent_arg, provider, model, agent_opt, desc, delta_g, output):
             for cand in result.candidates[:5]:
                 console.print(f"  {cand.name:<35} score={cand.degeneracy_score:.3f}  [{cand.tier}]")
 
-        elif agent_name == "AxiomGuidedGeneratorAgent":
-            from agents.axiom_guided_generator import AxiomGuidedGeneratorAgent
-            agent_obj = AxiomGuidedGeneratorAgent(config)
-            result = asyncio.run(agent_obj.generate(desc, delta_g=delta_g, auto_register=True))
-            console.print(Panel(f"[bold green]Imscription Generated (Axiom-Guided)![/bold green]",
-                                title="Agent Result"))
-            s = result.imscription
-            ig = s.interaction_grammar
-            table = Table(title=f"Imscription: {s.name}")
-            table.add_column("Primitive", style="cyan")
-            table.add_column("Value", style="magenta")
-            table.add_row("Dimensionality", _enum_value_str(s.dimensionality.value))
-            table.add_row("Topology", _enum_value_str(s.topology.value))
-            table.add_row("Recognition Mode", _enum_value_str(s.recognition_mode.value))
-            table.add_row("Polarity", _enum_value_str(s.polarity.value))
-            table.add_row("Fidelity", _enum_value_str(s.fidelity.value))
-            table.add_row("Granularity", _enum_value_str(s.granularity.value))
-            ig_val = f"{ig.operator.value}({ig.tier})" if hasattr(ig, "operator") else ig.value
-            table.add_row("Coupling", ig_val)
-            console.print(table)
-            console.print(f"\n[bold]Notation:[/bold] {s.to_notation()}")
-            console.print(f"[bold]Axioms satisfied:[/bold] {result.axioms_satisfied}")
-
         else:
             # Default: ImscriptionGeneratorAgent
             from agents.imscribe_generator_agent import ImscriptionGeneratorAgent
@@ -1789,7 +1746,11 @@ def run(agent_arg, provider, model, agent_opt, desc, delta_g, output):
             table.add_row("Coupling", ig_val)
             console.print(table)
             console.print(f"\n[bold]Unified Notation:[/bold] {s.to_notation()}")
-            console.print(f"[bold]Confidence:[/bold] {result.confidence:.1%}")
+            confidence_text = (
+                f"{result.confidence:.1%}"
+                if result.confidence is not None else "not reported"
+            )
+            console.print(f"[bold]Confidence:[/bold] {confidence_text}")
             console.print(f"\n[bold]AI Reasoning:[/bold]")
             console.print(Markdown(result.reasoning))
             if result.thermodynamic_metrics:
@@ -1857,7 +1818,7 @@ def run(agent_arg, provider, model, agent_opt, desc, delta_g, output):
                     ],
                 }
             else:
-                # ImscriptionGeneratorAgent / AxiomGuidedGeneratorAgent
+                # ImscriptionGeneratorAgent
                 s = result.imscription
                 output_data = {
                     "agent": agent_name, "description": desc,
@@ -1897,17 +1858,6 @@ def list_agents():
                 "primitive_assignment",
                 "thermodynamic_analysis",
                 "catalog_registration",
-            ]
-        },
-        {
-            "name": "AxiomGuidedGeneratorAgent",
-            "group": "Generation",
-            "description": "Axiom-constrained imscription generation with grounding validation",
-            "capabilities": [
-                "axiom_guided_assignment",
-                "axiom6_trajectory_validation",
-                "stoichiometry_assignment",
-                "grounding_justification",
             ]
         },
         {
@@ -3761,9 +3711,9 @@ def meet(imscription_a: str, imscription_b: str, format: str):
     Returns the most general imscription that is a structural sub-type of both.
     Useful for retrosynthesis: the meet gives the minimal common precursor motif.
 
-    Ordered primitives (F, K, G) take the minimum (more conservative).
-    Categorical primitives (D, T, R, P, ∈) require exact match; mismatches
-    are reported as CONFLICT — the meet is a partial sub-imscription in that case.
+    Every canonical coordinate takes its ordinal minimum. The critical point ⊙
+    retains its absorbing rule. Off-canonical coordinate values are reported by
+    their primitive glyph.
     """
     from .algebra import meet as _meet
 
@@ -3789,17 +3739,18 @@ def meet(imscription_a: str, imscription_b: str, format: str):
             "conflicts": result.conflicts,
             "notes": result.notes,
             "primitives": {
-                "D": _ser(result.dimensionality),
-                "T": _ser(result.topology),
-                "R": _ser(result.recognition_mode),
-                "P": _ser(result.polarity),
-                "F": _ser(result.fidelity),
-                "K": _ser(result.kinetic_character),
-                "G": _ser(result.granularity),
-                "Gamma": _ser(result.interaction_grammar),
-                "Phi": _ser(result.criticality_phase),
-                "S": result.stoichiometry,
-                "Omega": _ser(getattr(result, "topo_index", None)),
+                "⊢": _ser(result.dimensionality),
+                "⊣": _ser(result.topology),
+                "≻": _ser(result.recognition_mode),
+                "≺": _ser(result.polarity),
+                "⋈": _ser(result.fidelity),
+                "⊤": _ser(result.kinetic_character),
+                "∈": _ser(result.granularity),
+                "∋": _ser(result.grammar),
+                "⊙": _ser(result.criticality_phase),
+                "⊥": _ser(result.chirality),
+                "⊞": _ser(result.stoichiometry),
+                "⊡": _ser(result.protection),
             },
         }, indent=2))
         return
@@ -3813,9 +3764,10 @@ def meet(imscription_a: str, imscription_b: str, format: str):
     click.echo(f"  Valid   : {'✓ fully defined' if result.is_valid else '✗ partial (conflicts present)'}")
     if result.conflicts:
         click.echo(f"  Conflicts ({len(result.conflicts)}): {', '.join(result.conflicts)}")
+        click.echo("    × marks a coordinate value outside that primitive's canonical set.")
     if result.notes:
         click.echo()
-        click.echo("  Ordered-primitive resolutions:")
+        click.echo("  Coordinate resolutions:")
         for n in result.notes:
             click.echo(f"    • {n}")
     click.echo()
@@ -3832,8 +3784,9 @@ def join(imscription_a: str, imscription_b: str, format: str):
     Useful for co-assembly design: the join gives the specification a
     unified scaffold must satisfy to host both components simultaneously.
 
-    Ordered primitives (F, K, G) take the maximum (more permissive).
-    Categorical conflicts are reported the same way as in 'meet'.
+    Every canonical coordinate takes its ordinal maximum. The critical point ⊙
+    retains its absorbing rule. Off-canonical coordinate values are reported by
+    their primitive glyph.
     """
     from .algebra import join as _join
 
@@ -3858,6 +3811,20 @@ def join(imscription_a: str, imscription_b: str, format: str):
             "valid": result.is_valid,
             "conflicts": result.conflicts,
             "notes": result.notes,
+            "primitives": {
+                "⊢": _ser(result.dimensionality),
+                "⊣": _ser(result.topology),
+                "≻": _ser(result.recognition_mode),
+                "≺": _ser(result.polarity),
+                "⋈": _ser(result.fidelity),
+                "⊤": _ser(result.kinetic_character),
+                "∈": _ser(result.granularity),
+                "∋": _ser(result.grammar),
+                "⊙": _ser(result.criticality_phase),
+                "⊥": _ser(result.chirality),
+                "⊞": _ser(result.stoichiometry),
+                "⊡": _ser(result.protection),
+            },
         }, indent=2))
         return
 
@@ -3870,11 +3837,10 @@ def join(imscription_a: str, imscription_b: str, format: str):
     click.echo(f"  Valid   : {'✓ fully defined' if result.is_valid else '✗ partial (conflicts present)'}")
     if result.conflicts:
         click.echo(f"  Conflicts ({len(result.conflicts)}): {', '.join(result.conflicts)}")
-        click.echo("    ⊤ (top) substituted for conflicting categorical primitives.")
-        click.echo("    No single registered imscription satisfies the join — a new design target.")
+        click.echo("    × marks a coordinate value outside that primitive's canonical set.")
     if result.notes:
         click.echo()
-        click.echo("  Ordered-primitive resolutions:")
+        click.echo("  Coordinate resolutions:")
         for n in result.notes:
             click.echo(f"    • {n}")
     click.echo()

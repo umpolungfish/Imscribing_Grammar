@@ -10,23 +10,13 @@ Weighted distance: tuple_distance(a, b) -> float
   scoring where structural proximity matters more than binary identity.
 
 Lattice operations: meet(a, b), join(a, b) -> LatticeResult
-  Ordered primitives (F, K, G, Omega, H): take min/max over ordinal.
-  Categorical primitives (D, T, R, P, Gamma, S): require exact match
-  or emit CONFLICT.
-  Criticality is ordered too, but with an absorbing element: ⊙ absorbs under
-  both meet and join, and the rest of the axis takes min/max like the others.
-  A value off that axis emits CONFLICT, the way a categorical mismatch does.
+  Every canonical coordinate takes its componentwise ordinal min/max.
+  Criticality retains its explicit ⊙ absorption rule. A value outside a
+  coordinate's canonical value set emits CONFLICT on that primitive.
 
-Ordinal conventions match Lean Core.lean and the corrected models.py:
-  F: F_noise(0) < F_beltl(1) < F_dh(2) < F_hardsign(3)
-  K: K_lambda(0) < K_teshlig(1) < K_schwa(2) < K_turnm(3) < K_frtailgamma(4)
-  G: G_revapostrophe(0) < G_beta(1) < G_gamma(2)   [aleph = finest, gimel = coarsest]
-  Omega: Omega_closeepsilon(0) < Omega_crtwo(1) < Omega_dzlig(2) < Omega_C(3) < Omega_turna(4)
-  H: H_closeomega(0) < H_toneletterstem(1) < H_turntwo(2) < H_invscripta(3)
-  Criticality: woe(1) < monad(2) < roar(2.33) < err(2.67) < haha(3), the ranks
-    read from the canonical table. Lean carries the same order at integer ranks;
-    the fractional two are where the complex and exceptional-point criticalities
-    sit between the real critical point and the supercritical phase.
+Meet and join use `canonical_primitives.ORDINALS` for all twelve coordinates.
+The weighted-distance helpers below keep separate coordinate weights and ranks;
+they do not define tuple composition.
 """
 from __future__ import annotations
 
@@ -37,7 +27,6 @@ from .canonical_primitives import ORDINALS as _CANON_ORDINALS
 from .models import (
     CONFLICT,
     Chirality,
-    Criticality,
     Dimensionality,
     Fidelity,
     Grammar,
@@ -52,7 +41,7 @@ from .models import (
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Ordinal maps (all aligned with Lean Core.lean)
+# Weighted-distance ordinal maps. Meet/join use _CANON_ORDINALS directly.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Three values, not four. The retired below-threshold value sat under age and was
@@ -63,7 +52,6 @@ _F_ORD: Dict[Fidelity, int] = {
     Fidelity.they: 2,
     Fidelity.peep: 3,
 }
-_F_BY_ORD = {v: k for k, v in _F_ORD.items()}
 
 _K_ORD: Dict[KineticChar, int] = {
     KineticChar.air:  0,
@@ -72,7 +60,6 @@ _K_ORD: Dict[KineticChar, int] = {
     KineticChar.loll:  3,
     KineticChar.yea: 4,
 }
-_K_BY_ORD = {v: k for k, v in _K_ORD.items()}
 
 # FIXED: G_revapostrophe = finest (0), G_gamma = coarsest (2) — matches ℵ < ℶ < ℷ and Core.lean
 _G_ORD: Dict[Granularity, int] = {
@@ -80,7 +67,6 @@ _G_ORD: Dict[Granularity, int] = {
     Granularity.bib:  1,
     Granularity.thigh: 2,
 }
-_G_BY_ORD = {v: k for k, v in _G_ORD.items()}
 
 # Four values, not five. The retired fifth sat between ah and zoo and was
 # rekeyed onto ah, so the dict held ah twice and the later binding won at 3.
@@ -92,26 +78,12 @@ _PROT_ORD: Dict[Protection, int] = {
     Protection.ah:  2,
     Protection.zoo: 3,
 }
-_PROT_BY_ORD = {v: k for k, v in _PROT_ORD.items()}
 
 _CHIR_ORD: Dict[Chirality, int] = {
     Chirality.fee:    0,
     Chirality.kick:    1,
     Chirality.sure:    2,
     Chirality.wool: 3,
-}
-_CHIR_BY_ORD = {v: k for k, v in _CHIR_ORD.items()}
-
-# Criticality is the one ordered axis whose ranks are not consecutive integers:
-# complex criticality and the exceptional point sit between the real critical
-# point and the supercritical phase, at 2.33 and 2.67. Read from the canonical
-# table rather than restated here, since restating it is how the map this
-# replaces came to hold three of the five values and raise KeyError on a tuple
-# carrying either of the others. 𐑧 is deliberately absent: the canonical order
-# is five values, and the sixth is not on it.
-_PHI_ORD: Dict[Criticality, float] = {
-    c: _CANON_ORDINALS["⊙"][c.value]
-    for c in Criticality if c.value in _CANON_ORDINALS["⊙"]
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -308,7 +280,7 @@ def mahalanobis_distance(s1: Imscription, s2: Imscription) -> Optional[float]:
 
 @dataclass
 class LatticeResult:
-    """Result of a meet or join operation. CONFLICT marks categorical clashes."""
+    """Result of a meet or join. CONFLICT marks an off-canonical coordinate."""
     operation:        str   # "meet" or "join"
     s1_name:          str
     s2_name:          str
@@ -340,27 +312,26 @@ class LatticeResult:
             "operation":        self.operation,
             "s1_name":          self.s1_name,
             "s2_name":          self.s2_name,
-            "dimensionality":   _val(self.dimensionality),
-            "topology":         _val(self.topology),
-            "recognition_mode": _val(self.recognition_mode),
-            "polarity":         _val(self.polarity),
-            "grammar":          _val(self.grammar),
-            "fidelity":         _val(self.fidelity),
-            "kinetic_character":_val(self.kinetic_character),
-            "granularity":      _val(self.granularity),
-            "criticality_phase":_val(self.criticality_phase),
-            "protection":       _val(self.protection),
-            "stoichiometry":    _val(self.stoichiometry),
-            "chirality":        _val(self.chirality),
+            "⊢": _val(self.dimensionality),
+            "⊣": _val(self.topology),
+            "≻": _val(self.recognition_mode),
+            "≺": _val(self.polarity),
+            "⋈": _val(self.fidelity),
+            "⊤": _val(self.kinetic_character),
+            "∈": _val(self.granularity),
+            "∋": _val(self.grammar),
+            "⊙": _val(self.criticality_phase),
+            "⊥": _val(self.chirality),
+            "⊞": _val(self.stoichiometry),
+            "⊡": _val(self.protection),
             "conflicts":        self.conflicts,
             "notes":            self.notes,
         }
 
     def to_notation(self) -> str:
-        bot = "\u22a5" if self.operation == "meet" else "\u22a4"
         def _v(x):
             if x == CONFLICT:
-                return bot
+                return "×"
             return x.value if hasattr(x, "value") else (str(x) if x else "\u2014")
         vals = [
             _v(self.dimensionality), _v(self.topology),
@@ -418,130 +389,75 @@ def _absorb_check(
     return None
 
 
-def _phi_absorb(p1: Criticality, p2: Criticality, notes: List[str], op: str,
-                absorption=None, conflicts: Optional[List[str]] = None) -> Any:
-    """Criticality absorption (generalized). ⊙ is absorbing under meet and join."""
-    # Which operation this is, by the symbol the callers actually pass: ⊓ and ⊔,
-    # the square cap and cup. Testing for ∩, the set intersection, matched
-    # neither, so every call took the join branch and a meet of two criticalities
-    # returned the higher of them.
-    is_meet = op in ("⊓", "∩")
-    # Check configurable absorption first
-    if absorption is not None:
-        absorbed = _absorb_check(absorption, "⊙", p1, p2, notes, op,
-                                 "meet" if is_meet else "join")
+def _combine_axis(key: str, v1: Any, v2: Any, *, take_max: bool,
+                  notes: List[str], conflicts: List[str], absorption=None) -> Any:
+    """Apply the canonical coordinate order, retaining ⊙ absorption."""
+    op = "⊔" if take_max else "⊓"
+    if key == "⊙":
+        absorbed = _absorb_check(absorption, key, v1, v2, notes, op,
+                                 "join" if take_max else "meet")
         if absorbed is not None:
             return absorbed
-    # Fall through to canonical behavior
-    if p1 == p2:
-        return p1
-    if p1.is_degenerate:
-        notes.append(f"<: {p1.value} {op} {p2.value} → {p1.value} (⊙ absorbing)")
-        return p1
-    if p2.is_degenerate:
-        notes.append(f"<: {p1.value} {op} {p2.value} → {p2.value} (⊙ absorbing)")
-        return p2
-    # 𐑧 is a sixth value the canonical five-value order does not rank, so neither
-    # the lower nor the higher of the pair means anything when it is one of them.
-    # Report it the way a categorical mismatch is reported rather than invent a
-    # rank to put it at one end of an axis it is not on.
-    if p1 not in _PHI_ORD or p2 not in _PHI_ORD:
-        off = p1 if p1 not in _PHI_ORD else p2
-        notes.append(f"<: {off.value} is off the criticality order, "
-                     f"so {p1.value} {op} {p2.value} does not resolve")
-        if conflicts is not None:
-            conflicts.append("Phi")
-        return CONFLICT
-    # Neither critical — meet takes lower, join takes higher in the linear order
-    o1, o2 = _PHI_ORD[p1], _PHI_ORD[p2]
-    lower, higher = (p1, p2) if o1 <= o2 else (p2, p1)
-    return lower if is_meet else higher
-def meet(s1: Imscription, s2: Imscription, absorption=None) -> LatticeResult:
-    """
-    Lattice meet (sqcap): greatest lower bound.
+        if v1 == v2:
+            return v1
+        if v1.is_degenerate or v2.is_degenerate:
+            result = v1 if v1.is_degenerate else v2
+            notes.append(f"{key}: {v1.value} {op} {v2.value} → {result.value} (absorbing)")
+            return result
 
-    Ordered primitives (F, K, G, Omega, H): take minimum (more conservative).
-    Categorical (D, T, R, P, Gamma, S): exact match required; mismatch -> CONFLICT.
-    ⊙ is absorbing: meet(⊙, x) = ⊙ for all x.
-    absorption: optional iterable of (prim, val, ops) tuples for configurable absorption.
-    """
+    ranks = _CANON_ORDINALS[key]
+    left = ranks.get(getattr(v1, "value", v1))
+    right = ranks.get(getattr(v2, "value", v2))
+    if left is None or right is None:
+        conflicts.append(key)
+        bad = v1 if left is None else v2
+        notes.append(f"{key}: {getattr(bad, 'value', bad)} is outside the canonical coordinate set")
+        return CONFLICT
+
+    rank = max(left, right) if take_max else min(left, right)
+    glyph = next(g for g, value in ranks.items() if value == rank)
+    result = type(v1)(glyph)
+    if v1 != v2:
+        notes.append(f"{key}: {v1.value} {op} {v2.value} → {result.value}")
+    return result
+
+
+def _lattice_op(s1: Imscription, s2: Imscription, *, take_max: bool,
+                absorption=None) -> LatticeResult:
     conflicts: List[str] = []
     notes: List[str] = []
 
-    def _cat(key: str, v1: Any, v2: Any) -> Any:
-        if v1 == v2:
-            return v1
-        conflicts.append(key)
-        return CONFLICT
-
-    def _ord(key: str, v1: Any, v2: Any, ord_map: dict, by_ord: dict) -> Any:
-        o1, o2 = ord_map[v1], ord_map[v2]
-        result = by_ord[min(o1, o2)]
-        if o1 != o2:
-            notes.append(f"{key}: {v1.value} \u2293 {v2.value} \u2192 {result.value}")
-        return result
+    def combine(key: str, a: Any, b: Any) -> Any:
+        return _combine_axis(key, a, b, take_max=take_max, notes=notes,
+                             conflicts=conflicts, absorption=absorption)
 
     return LatticeResult(
-        operation="meet",
+        operation="join" if take_max else "meet",
         s1_name=s1.name, s2_name=s2.name,
-        dimensionality   = _cat("D",     s1.dimensionality,    s2.dimensionality),
-        topology         = _cat("T",     s1.topology,          s2.topology),
-        recognition_mode = _cat("R",     s1.recognition_mode,  s2.recognition_mode),
-        polarity         = _cat("P",     s1.polarity,          s2.polarity),
-        grammar          = _cat("Gamma", s1.grammar,           s2.grammar),
-        fidelity         = _ord("F",     s1.fidelity,          s2.fidelity,          _F_ORD,    _F_BY_ORD),
-        kinetic_character= _ord("K",     s1.kinetic_character, s2.kinetic_character, _K_ORD,    _K_BY_ORD),
-        granularity      = _ord("G",     s1.granularity,       s2.granularity,       _G_ORD,    _G_BY_ORD),
-        criticality_phase= _phi_absorb(s1.criticality_phase, s2.criticality_phase, notes, "\u2293", absorption, conflicts),
-        protection       = _ord("Omega", s1.protection,        s2.protection,        _PROT_ORD, _PROT_BY_ORD),
-        stoichiometry    = _cat("S",     s1.stoichiometry,     s2.stoichiometry),
-        chirality        = _ord("H",     s1.chirality,         s2.chirality,         _CHIR_ORD, _CHIR_BY_ORD),
+        dimensionality   = combine("⊢", s1.dimensionality, s2.dimensionality),
+        topology         = combine("⊣", s1.topology, s2.topology),
+        recognition_mode = combine("≻", s1.recognition_mode, s2.recognition_mode),
+        polarity         = combine("≺", s1.polarity, s2.polarity),
+        fidelity         = combine("⋈", s1.fidelity, s2.fidelity),
+        kinetic_character= combine("⊤", s1.kinetic_character, s2.kinetic_character),
+        granularity      = combine("∈", s1.granularity, s2.granularity),
+        grammar          = combine("∋", s1.grammar, s2.grammar),
+        criticality_phase= combine("⊙", s1.criticality_phase, s2.criticality_phase),
+        chirality        = combine("⊥", s1.chirality, s2.chirality),
+        stoichiometry    = combine("⊞", s1.stoichiometry, s2.stoichiometry),
+        protection       = combine("⊡", s1.protection, s2.protection),
         conflicts=conflicts, notes=notes,
     )
+
+
+def meet(s1: Imscription, s2: Imscription, absorption=None) -> LatticeResult:
+    """Componentwise canonical ordinal meet, with the Grammar's ⊙ absorption."""
+    return _lattice_op(s1, s2, take_max=False, absorption=absorption)
 
 
 def join(s1: Imscription, s2: Imscription, absorption=None) -> LatticeResult:
-    """
-    Lattice join (sqcup): least upper bound.
-
-    Ordered primitives: take maximum (more permissive / demanding).
-    Categorical: exact match or CONFLICT.
-    ⊙ is absorbing: join(⊙, x) = ⊙ for all x.
-    absorption: optional iterable of (prim, val, ops) tuples for configurable absorption.
-    """
-    conflicts: List[str] = []
-    notes: List[str] = []
-
-    def _cat(key: str, v1: Any, v2: Any) -> Any:
-        if v1 == v2:
-            return v1
-        conflicts.append(key)
-        return CONFLICT
-
-    def _ord(key: str, v1: Any, v2: Any, ord_map: dict, by_ord: dict) -> Any:
-        o1, o2 = ord_map[v1], ord_map[v2]
-        result = by_ord[max(o1, o2)]
-        if o1 != o2:
-            notes.append(f"{key}: {v1.value} \u2294 {v2.value} \u2192 {result.value}")
-        return result
-
-    return LatticeResult(
-        operation="join",
-        s1_name=s1.name, s2_name=s2.name,
-        dimensionality   = _cat("D",     s1.dimensionality,    s2.dimensionality),
-        topology         = _cat("T",     s1.topology,          s2.topology),
-        recognition_mode = _cat("R",     s1.recognition_mode,  s2.recognition_mode),
-        polarity         = _cat("P",     s1.polarity,          s2.polarity),
-        grammar          = _cat("Gamma", s1.grammar,           s2.grammar),
-        fidelity         = _ord("F",     s1.fidelity,          s2.fidelity,          _F_ORD,    _F_BY_ORD),
-        kinetic_character= _ord("K",     s1.kinetic_character, s2.kinetic_character, _K_ORD,    _K_BY_ORD),
-        granularity      = _ord("G",     s1.granularity,       s2.granularity,       _G_ORD,    _G_BY_ORD),
-        criticality_phase= _phi_absorb(s1.criticality_phase, s2.criticality_phase, notes, "\u2294", absorption, conflicts),
-        protection       = _ord("Omega", s1.protection,        s2.protection,        _PROT_ORD, _PROT_BY_ORD),
-        stoichiometry    = _cat("S",     s1.stoichiometry,     s2.stoichiometry),
-        chirality        = _ord("H",     s1.chirality,         s2.chirality,         _CHIR_ORD, _CHIR_BY_ORD),
-        conflicts=conflicts, notes=notes,
-    )
+    """Componentwise canonical ordinal join, with the Grammar's ⊙ absorption."""
+    return _lattice_op(s1, s2, take_max=True, absorption=absorption)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

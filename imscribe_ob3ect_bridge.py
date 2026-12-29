@@ -138,8 +138,11 @@ class BridgeDisplay:
         self.structured(f"Resident turn {number}", response, border="blue")
 
     def structured(self, title, output, border="cyan"):
+        candidate = output
+        if isinstance(output, str):
+            candidate = ImscriptionGeneratorAgent.clean_response(output)
         try:
-            value = json.loads(output) if isinstance(output, str) else output
+            value = json.loads(candidate) if isinstance(candidate, str) else candidate
         except (ValueError, TypeError):
             value = None
         body = JSON.from_data(value, ensure_ascii=False) if value is not None else Text(str(output), overflow="fold")
@@ -150,6 +153,17 @@ class BridgeDisplay:
             record = json.loads(output)
         except (ValueError, TypeError):
             record = None
+        if operation == "Resident history read" and isinstance(record, dict):
+            start = record.get("offset", 0)
+            end = record.get("next_offset", start)
+            total = record.get("total_characters", "?")
+            label = f"Message {record.get('message')} · characters {start}:{end} of {total}"
+            if record.get("already_returned"):
+                label += " · repeated page redirected forward"
+            elif record.get("has_more"):
+                label += " · more available"
+            self.detail("Resident history read", label)
+            return
         if operation == "boundary comparison" and isinstance(record, dict):
             table = Table(title="Boundary comparison", header_style="bold cyan")
             table.add_column("Check")
@@ -432,6 +446,8 @@ def banked_message_view(messages, system="", recent=2):
                'For exact historical text, respond ONLY with '
                '{"resident_history_read":{"message":0,"offset":0,"length":8192}}. '
                'Message indices address the complete original history; request one page at a time. '
+               'Never request a range that has already been returned. Use the returned next_offset for the next page, '
+               'then answer the original task as soon as the supplied pages contain enough context. '
                'The following recent records begin at the boundary offset. References inside those records '
                'use recent-record indices; source_message=-1 refers to the current API system text.')
     return [{'role': 'user', 'content': content}] + retained_message_view(messages[offset:], system)
@@ -458,23 +474,43 @@ def resident_context_pages(messages, current, system="", page_bytes=4096):
     Negative read addresses identify the pending task (-1) and system (-2).
     """
     import hashlib
-    def page(text, address):
-        data=text.encode('utf-8')
-        if len(data)<=2*page_bytes:return text
-        first=data[:page_bytes].decode('utf-8',errors='ignore')
-        last=data[-page_bytes:].decode('utf-8',errors='ignore')
-        return (f'Retained operand: message={address}; utf8_bytes={len(data)}; '
-                f'sha256={hashlib.sha256(data).hexdigest()}. '
-                'The middle remains in the exact resident bank. Read it with '
-                '{"resident_history_read":{"message":'+str(address)+',"offset":0,"length":8192}}. '
-                'Read offsets and lengths count original characters.\n'
-                'BEGIN ORIGINAL OPERAND\n'+first+'\nHELD MIDDLE\n'+last+'\nEND ORIGINAL OPERAND')
-    boundary=banked_message_view(messages,system,recent=0)
-    for index in range(max(0,len(messages)-2),len(messages)):
-        message=messages[index]
-        boundary.append({**message,'content':page(message['content'],index)})
-    boundary.append({**current,'content':page(current['content'],-1)})
-    return boundary,page(system,-2)
+    def build(page_size):
+        def page(text, address):
+            data=text.encode('utf-8')
+            if len(data)<=2*page_size:return text
+            first=data[:page_size].decode('utf-8',errors='ignore')
+            last=data[-page_size:].decode('utf-8',errors='ignore')
+            return (f'Retained operand: message={address}; utf8_bytes={len(data)}; '
+                    f'sha256={hashlib.sha256(data).hexdigest()}. '
+                    'The middle remains in the exact resident bank. Read it with '
+                    '{"resident_history_read":{"message":'+str(address)+',"offset":0,"length":8192}}. '
+                    'Read offsets and lengths count original characters.\n'
+                    'BEGIN ORIGINAL OPERAND\n'+first+'\nHELD MIDDLE\n'+last+'\nEND ORIGINAL OPERAND')
+        boundary=banked_message_view(messages,system,recent=0)
+        for index in range(max(0,len(messages)-2),len(messages)):
+            message=messages[index]
+            boundary.append({**message,'content':page(message['content'],index)})
+        boundary.append({**current,'content':page(current['content'],-1)})
+        return boundary,page(system,-2)
+
+    addressed = [current['content'], system]
+    addressed.extend(message['content'] for message in messages[-2:])
+    largest_bytes = max((len(text.encode('utf-8')) for text in addressed), default=0)
+    low, high = 0, (largest_bytes + 1) // 2
+    best = None
+    while low <= high:
+        candidate_size = (low + high) // 2
+        candidate_pages, candidate_system = build(candidate_size)
+        encoded_size = (len(json.dumps(candidate_pages, ensure_ascii=False).encode('utf-8'))
+                        + len(candidate_system.encode('utf-8')))
+        if encoded_size <= 48000:
+            best = (candidate_pages, candidate_system)
+            low = candidate_size + 1
+        else:
+            high = candidate_size - 1
+    if best is not None:
+        return best
+    return build(0)
 
 
 class BridgeSession:
@@ -522,14 +558,18 @@ class BridgeSession:
                     call_kwargs["prompt"] = carried_prompt
                 else:
                     call_args[0] = carried_prompt
-            for read_attempt in range(5):
+            served_ranges = {}
+            max_history_reads = 12
+            for read_attempt in range(max_history_reads):
                 if self.banked_inference:
                     history = banked_message_view(self.messages, current_system, recent=0)
                     if restore_banked_message_view(history, self.messages, current_system) != self.messages:
                         raise ValueError('Resident bank changed its source history')
                     current_message = prompt[-1] if isinstance(prompt, list) else {'role': 'user', 'content': prompt}
                     self.pending_inference={'message':current_message,'system':current_system}
-                    pages,system_page=resident_context_pages(self.messages,current_message,current_system)
+                    context_history = (self.messages if self.agent.config.get('provider') not in _LOCAL_PROVIDERS
+                                       else [])
+                    pages,system_page=resident_context_pages(context_history,current_message,current_system)
                     # The byte bound leaves output capacity within the local
                     # 65,536-token window without relying on chars/token guesses.
                     if len(json.dumps(pages,ensure_ascii=False).encode())+len(system_page.encode())>48000:
@@ -569,14 +609,50 @@ class BridgeSession:
                 if any(type(x) is not int for x in [index, offset, length]) or not (-2 <= index < source_count) or (index < 0 and self.pending_inference is None) or offset < 0 or not 1 <= length <= 8192:
                     raise ValueError('Resident history read is outside its retained bank or page bound')
                 original = (self.pending_inference['message'] if index == -1 else {'role':'system','content':self.pending_inference['system']} if index == -2 else self.messages[index])
-                self.tool_return('Resident history read', json.dumps({'message': index, 'role': original['role'],
-                    'offset': offset, 'total_characters': len(original['content']),
-                    'text': original['content'][offset:offset+length]}, ensure_ascii=False))
+                page_text = original['content'][offset:offset+length]
+                page_end = offset + len(page_text)
+                ranges = served_ranges.setdefault(index, [])
+                repeated = any(start == offset and end == page_end for start, end in ranges)
+                ranges.append((offset, page_end))
+                next_unread = 0
+                for start, end in sorted(ranges):
+                    if start > next_unread:
+                        break
+                    next_unread = max(next_unread, end)
+                readout = {'message': index, 'role': original['role'], 'offset': offset,
+                    'total_characters': len(original['content']), 'next_offset': page_end,
+                    'has_more': page_end < len(original['content']), 'text': page_text}
+                if repeated:
+                    readout['already_returned'] = True
+                    next_page = None
+                    if next_unread < len(original['content']):
+                        next_text = original['content'][next_unread:next_unread+length]
+                        next_end = next_unread + len(next_text)
+                        next_page = {'offset': next_unread, 'next_offset': next_end,
+                                     'has_more': next_end < len(original['content']), 'text': next_text}
+                        ranges.append((next_unread, next_end))
+                        readout['next_page'] = next_page
+                        while True:
+                            advanced = next_unread
+                            for start, end in sorted(ranges):
+                                if start > advanced:
+                                    break
+                                advanced = max(advanced, end)
+                            if advanced == next_unread:
+                                break
+                            next_unread = advanced
+                    readout['next_unread_offset'] = next_unread
+                    readout['instruction'] = (
+                        'This exact range was already returned. The next unread page is included when available. '
+                        f'Continue at offset {next_unread} or answer the original task now; do not request an already returned range.')
+                self.tool_return('Resident history read', json.dumps(readout, ensure_ascii=False))
                 self.turn_count += 1
                 if self.display:
                     self.display.turn(self.turn_count)
             else:
-                raise RuntimeError('Resident inference held after its bounded history readout; full bank retained')
+                raise RuntimeError(
+                    f'Resident inference held after {max_history_reads} history reads; '
+                    'full bank retained and repeated-page guidance returned')
             if self.display:
                 self.display.response(self.turn_count, response)
             message = prompt[-1] if isinstance(prompt, list) else {"role": "user", "content": prompt}
@@ -841,27 +917,15 @@ async def generate_imscription(
     model: Optional[str],
     delta_g: Optional[float],
     guided: bool,
-    axiom_guided: bool,
     temperature: Optional[float],
     agent=None,
 ) -> ImscriptionGenerationResult:
     if agent is None:
         provider, model = resolve_bridge_route(provider, model)
         agent_config = bridge_agent_config(provider, model)
-        agent_class = ImscriptionGeneratorAgent
-        if axiom_guided:
-            from imscribing_grammar.agents.axiom_guided_generator import AxiomGuidedGeneratorAgent
-            agent_class = AxiomGuidedGeneratorAgent
-        agent = agent_class(agent_config)
+        agent = ImscriptionGeneratorAgent(agent_config)
     
-    if axiom_guided:
-        from imscribing_grammar.agents.axiom_guided_generator import AxiomGuidedGeneratorAgent
-        if not isinstance(agent, AxiomGuidedGeneratorAgent):
-            raise ValueError("Axiom-guided continuation requires its starting agent")
-        result = await agent.generate_validated_imscription(
-            description, name=name, auto_register=False, temperature=temperature
-        )
-    elif guided:
+    if guided:
         result = await agent.generate_guided(
             description, name=name, auto_register=False, temperature=temperature
         )
@@ -882,7 +946,6 @@ async def run_bridge(
     model: Optional[str] = None,
     delta_g: Optional[float] = None,
     guided: bool = True,
-    axiom_guided: bool = False,
     temperature: Optional[float] = None,
     domain_type: Optional[str] = None,
     context: Optional[str] = None,
@@ -899,16 +962,12 @@ async def run_bridge(
     try:
         provider, model = resolve_bridge_route(provider, model)
         agent_config = bridge_agent_config(provider, model)
-        agent_class = ImscriptionGeneratorAgent
-        if axiom_guided:
-            from imscribing_grammar.agents.axiom_guided_generator import AxiomGuidedGeneratorAgent
-            agent_class = AxiomGuidedGeneratorAgent
-        session = BridgeSession(agent_class(agent_config), display)
+        session = BridgeSession(ImscriptionGeneratorAgent(agent_config), display)
         session_bank = Path(artifact_dir or _OB3ECT_DIGITAL) / "resident_sessions"
         session_bank.mkdir(parents=True, exist_ok=True)
         restored = None
         if resume_session is not None:
-            if not guided or axiom_guided:
+            if not guided:
                 raise ValueError("Resident checkpoint restore currently requires the guided native gate")
             restored = json.loads(Path(resume_session).read_text())
             if restored["provider"] != agent_config.get("provider"):
@@ -956,7 +1015,7 @@ async def run_bridge(
             else:
                 imscription_result = await generate_imscription(
                     description=description, name=name, provider=provider, model=model,
-                    delta_g=delta_g, guided=guided, axiom_guided=axiom_guided,
+                    delta_g=delta_g, guided=guided,
                     temperature=temperature, agent=session.agent)
         if execution_feedback:
             session.tool_return("Executing folding return", execution_feedback)
@@ -976,7 +1035,7 @@ async def run_bridge(
         async def return_to_types(subject):
             return await generate_imscription(
                 subject, result.imscription_name, provider, model, delta_g,
-                guided, axiom_guided, temperature, agent=session.agent)
+                guided, temperature, agent=session.agent)
 
         def retain_artifact(artifact):
             persist_resident_artifact(artifact, session=session, description=description,
@@ -1041,7 +1100,7 @@ def _main():
 Examples:
   python3 imscribe_ob3ect_bridge.py "carboxylic acid dimer" --provider deepseek --delta-g -52.0
   python3 imscribe_ob3ect_bridge.py "Kitaev chain" --provider groq --guided
-  python3 imscribe_ob3ect_bridge.py "the muon" --provider openrouter --axiom-guided
+  python3 imscribe_ob3ect_bridge.py "the muon" --provider openrouter --guided
         """
     )
     
@@ -1054,7 +1113,6 @@ Examples:
     parser.add_argument("--delta-g", type=float, help="Thermodynamic free energy (kJ/mol)")
     parser.add_argument("--guided", action="store_true", default=True, help="Guided generation (default)")
     parser.add_argument("--no-guided", dest="guided", action="store_false", help="Single-shot generation")
-    parser.add_argument("--axiom-guided", action="store_true", help="Validate against 5 composition axioms")
     parser.add_argument("--temperature", "-t", type=float, help="Sampling temperature")
     parser.add_argument("--domain-type", choices=["computational", "biological", "alchemical", "mathematical"],
                         help="Domain hint for ob3ect generation")
@@ -1092,7 +1150,6 @@ Examples:
         model=args.model,
         delta_g=args.delta_g,
         guided=args.guided,
-        axiom_guided=args.axiom_guided,
         temperature=args.temperature,
         domain_type=args.domain_type,
         context=context_text,

@@ -7,7 +7,7 @@ pipeline, and self-corrects until convergence.
 
 The loop:
   1. LLM proposes (or refines) a natural-language design target
-  2. `imscribe generate --axiom-guided` → validated imscription or axiom trace
+  2. `imscribe generate` → generated imscription with structured axiom checks
   3. Criticality probe → ⊙ score
   4. Cross-domain analogies → nearest catalog neighbors + their distance
   5. HotSwap path to target (if one is specified)
@@ -603,7 +603,7 @@ class ImscriptionDesignAgent:
             record.xi_cp = result.xi_cp
             self._session["xi_cp"] = result.xi_cp
         # Axiom tracking:
-        #   - generate status="ok" means --axiom-guided passed all axioms
+        #   - generate status="ok" means the generation call completed
         #   - criticality/validate status="ok" with axiom_report also confirms pass
         #   - status="violation" means axioms failed (reset session too)
         #   - status="blocked" (path not found) is NOT an axiom failure

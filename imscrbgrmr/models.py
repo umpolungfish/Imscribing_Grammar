@@ -947,6 +947,9 @@ class Imscription:
         _saved = _ENFORCE_AXIOMS
         _ENFORCE_AXIOMS = False
         try:
+            metadata = dict(d.get("metadata") or {})
+            if "prima_logica" in d:
+                metadata["prima_logica"] = d["prima_logica"]
             result = cls(
                 name             = d["name"],
                 dimensionality   = Dimensionality.from_symbol(_get("⊢", "D", "dimensionality", "𐑛")),
@@ -965,7 +968,7 @@ class Imscription:
                 stoichiometry    = Stoichiometry.from_symbol(_get("⊞", "S", "stoichiometry", "𐑳")),
                 chirality        = Chirality.from_symbol(_get("⊥", "H", "chirality", "𐑓")),
                 description      = d.get("description", ""),
-                metadata         = d.get("metadata", {}),
+                metadata         = metadata,
                 grounding        = d.get("grounding"),
                 is_grounded      = d.get("is_grounded", False),
             )
